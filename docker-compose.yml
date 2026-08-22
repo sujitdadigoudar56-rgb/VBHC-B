@@ -1,0 +1,44 @@
+# Local development infrastructure for VBHC-B.
+# Only Postgres + Redis are stood up in this phase (Step 1 of the build sequence).
+# LocalStack (S3/SQS), Mailhog, the api/media-worker containers, and the VBHC-F web
+# service are added in later phases per Section 8 of the architecture plan.
+
+services:
+  postgres:
+    # postgis/postgis image kept running from day one even though PostGIS is unused today —
+    # see Section 9 ("Search future-extraction") of the architecture plan: enabling
+    # `CREATE EXTENSION postgis;` later is then a schema change only, not an infra change.
+    image: postgis/postgis:16-3.4
+    container_name: vbhc-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vbhc
+      POSTGRES_PASSWORD: vbhc_dev_password
+      POSTGRES_DB: vbhc
+    ports:
+      - "5432:5432"
+    volumes:
+      - vbhc_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vbhc -d vbhc"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: vbhc-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - vbhc_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  vbhc_postgres_data:
+  vbhc_redis_data:

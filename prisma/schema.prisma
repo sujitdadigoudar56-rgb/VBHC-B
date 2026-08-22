@@ -1,0 +1,425 @@
+// VBHC Real Estate — Prisma schema
+// One PostgreSQL schema per bounded context (see Section 4 of the architecture plan).
+// Cross-context references (e.g. Testimonial.projectId, ConsultationRequest.userId) are
+// deliberately plain, unenforced columns — never a Prisma @relation — so bounded contexts
+// stay decoupled even though they share one physical Postgres instance today.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["identity", "project", "content", "investor_relations", "experience", "lead_capture", "media", "audit"]
+}
+
+// ─────────────────────────────────────────────────────────────
+// identity — staff/admin accounts + upserted visitor records
+// ─────────────────────────────────────────────────────────────
+
+enum UserRole {
+  VISITOR
+  SUPER_ADMIN
+  CONTENT_ADMIN
+  LEAD_MANAGER
+  INVESTOR_RELATIONS_ADMIN
+  VIEWER
+
+  @@schema("identity")
+}
+
+model User {
+  id                 String   @id @default(uuid())
+  fullName           String   @map("full_name")
+  email              String   @unique
+  phoneNumber        String?  @map("phone_number")
+  countryCode        String?  @map("country_code")
+  countryOfResidence String?  @map("country_of_residence")
+  role               UserRole @default(VISITOR)
+  isNri              Boolean  @default(false) @map("is_nri")
+  isActive           Boolean  @default(true) @map("is_active")
+  /// Only ever set for staff/admin roles; null for plain visitors created via lead capture.
+  passwordHash       String?  @map("password_hash")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@index([role])
+  @@map("users")
+  @@schema("identity")
+}
+
+// ─────────────────────────────────────────────────────────────
+// project — Projects, Property Types, and their join
+// ─────────────────────────────────────────────────────────────
+
+enum ProjectStatus {
+  UPCOMING
+  ONGOING
+  COMPLETED
+
+  @@schema("project")
+}
+
+model PropertyType {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  projectLinks ProjectPropertyType[]
+
+  @@map("property_types")
+  @@schema("project")
+}
+
+model Project {
+  id                     String        @id @default(uuid())
+  name                   String
+  slug                   String        @unique
+  location               String
+  city                   String
+  description            String?
+  status                 ProjectStatus @default(UPCOMING)
+  reraRegistrationNumber String?       @unique @map("rera_registration_number")
+  totalUnits             Int?          @map("total_units")
+  unitsCompleted         Int?          @map("units_completed")
+  expectedCompletion     DateTime?     @map("expected_completion")
+  deliveryDate           DateTime?     @map("delivery_date")
+  heroImageUrl           String?       @map("hero_image_url")
+  isFeatured             Boolean       @default(false) @map("is_featured")
+  isNriPopular           Boolean       @default(false) @map("is_nri_popular")
+  /// Draft projects are visible only to admin endpoints until publishProject() flips this.
+  isPublished            Boolean       @default(false) @map("is_published")
+  createdAt              DateTime      @default(now()) @map("created_at")
+  updatedAt              DateTime      @updatedAt @map("updated_at")
+
+  propertyTypes ProjectPropertyType[]
+
+  @@index([status])
+  @@index([isFeatured])
+  @@index([isNriPopular])
+  @@index([city])
+  @@index([isPublished])
+  @@map("projects")
+  @@schema("project")
+}
+
+model ProjectPropertyType {
+  id             String   @id @default(uuid())
+  projectId      String   @map("project_id")
+  propertyTypeId String   @map("property_type_id")
+  priceRange     String?  @map("price_range")
+  areaRange      String?  @map("area_range")
+  bhkConfig      String?  @map("bhk_config")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  propertyType PropertyType @relation(fields: [propertyTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, propertyTypeId])
+  @@index([propertyTypeId])
+  @@map("project_property_types")
+  @@schema("project")
+}
+
+// ─────────────────────────────────────────────────────────────
+// content — Team Members, Company Stats, Testimonials,
+//           Press Releases, Latest Updates
+// ─────────────────────────────────────────────────────────────
+
+model TeamMember {
+  id            String   @id @default(uuid())
+  fullName      String   @map("full_name")
+  designation   String
+  roleType      String?  @map("role_type")
+  bio           String?
+  photoUrl      String?  @map("photo_url")
+  isFounder     Boolean  @default(false) @map("is_founder")
+  isBoardMember Boolean  @default(false) @map("is_board_member")
+  displayOrder  Int      @default(0) @map("display_order")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([isFounder])
+  @@index([isBoardMember])
+  @@index([isActive])
+  @@map("team_members")
+  @@schema("content")
+}
+
+model CompanyStat {
+  id           String  @id @default(uuid())
+  label        String
+  value        String
+  icon         String?
+  displayOrder Int     @default(0) @map("display_order")
+
+  @@index([displayOrder])
+  @@map("company_stats")
+  @@schema("content")
+}
+
+model Testimonial {
+  id               String   @id @default(uuid())
+  /// Plain UUID reference into project.projects — validated via ProjectService.existsById(),
+  /// never a cross-schema Prisma relation.
+  projectId        String?  @map("project_id")
+  clientName       String   @map("client_name")
+  clientLocation   String?  @map("client_location")
+  quote            String
+  rating           Int?
+  isNriTestimonial Boolean  @default(false) @map("is_nri_testimonial")
+  isFeatured       Boolean  @default(false) @map("is_featured")
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([projectId])
+  @@index([isNriTestimonial])
+  @@index([isFeatured])
+  @@index([isActive])
+  @@map("testimonials")
+  @@schema("content")
+}
+
+model PressRelease {
+  id            String    @id @default(uuid())
+  title         String
+  slug          String    @unique
+  content       String
+  imageUrl      String?   @map("image_url")
+  category      String?
+  publishedDate DateTime? @map("published_date")
+  isFeatured    Boolean   @default(false) @map("is_featured")
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@index([isFeatured])
+  @@index([publishedDate])
+  @@map("press_releases")
+  @@schema("content")
+}
+
+model LatestUpdate {
+  id            String    @id @default(uuid())
+  title         String
+  slug          String    @unique
+  content       String
+  imageUrl      String?   @map("image_url")
+  category      String?
+  publishedDate DateTime? @map("published_date")
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@index([publishedDate])
+  @@map("latest_updates")
+  @@schema("content")
+}
+
+// ─────────────────────────────────────────────────────────────
+// investor_relations — Financial Reports, Share Info
+// ─────────────────────────────────────────────────────────────
+
+model FinancialReport {
+  id            String    @id @default(uuid())
+  title         String
+  reportType    String    @map("report_type")
+  fileUrl       String?   @map("file_url")
+  fiscalYear    String?   @map("fiscal_year")
+  quarter       String?
+  publishedDate DateTime? @map("published_date")
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([reportType])
+  @@index([fiscalYear])
+  @@index([quarter])
+  @@index([isActive])
+  @@map("financial_reports")
+  @@schema("investor_relations")
+}
+
+/// Singleton-ish record (one row in practice) — read via ShareInfoService.get().
+model ShareInfo {
+  id               String   @id @default(uuid())
+  title            String
+  bseCode          String?  @unique @map("bse_code")
+  nseCode          String?  @unique @map("nse_code")
+  isin             String?  @unique
+  registrarName    String?  @map("registrar_name")
+  registrarContact String?  @map("registrar_contact")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("share_info")
+  @@schema("investor_relations")
+}
+
+// ─────────────────────────────────────────────────────────────
+// experience — Virtual Experiences
+// ─────────────────────────────────────────────────────────────
+
+model VirtualExperience {
+  id             String   @id @default(uuid())
+  /// Plain UUID reference into project.projects.
+  projectId      String?  @map("project_id")
+  title          String
+  description    String?
+  experienceType String?  @map("experience_type")
+  mediaUrl       String?  @map("media_url")
+  thumbnailUrl   String?  @map("thumbnail_url")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([projectId])
+  @@index([experienceType])
+  @@index([isActive])
+  @@map("virtual_experiences")
+  @@schema("experience")
+}
+
+// ─────────────────────────────────────────────────────────────
+// lead_capture — Consultation Requests, NRI Enquiries,
+//                Scheduled Calls
+// ─────────────────────────────────────────────────────────────
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  CLOSED
+
+  @@schema("lead_capture")
+}
+
+model ConsultationRequest {
+  id                     String     @id @default(uuid())
+  /// Plain UUID references into identity.users / project.projects — resolved via each
+  /// owning module's application-service interface, never a cross-schema relation.
+  userId                 String?    @map("user_id")
+  projectId              String?    @map("project_id")
+  fullName               String     @map("full_name")
+  email                  String
+  phoneNumber            String     @map("phone_number")
+  propertyInterest       String?    @map("property_interest")
+  budgetRange            String?    @map("budget_range")
+  purpose                String?
+  preferredMode          String?    @map("preferred_mode")
+  preferredDate          DateTime?  @map("preferred_date")
+  preferredTime          String?    @map("preferred_time")
+  additionalRequirements String?    @map("additional_requirements")
+  status                 LeadStatus @default(NEW)
+  createdAt              DateTime   @default(now()) @map("created_at")
+  updatedAt              DateTime   @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([status])
+  @@map("consultation_requests")
+  @@schema("lead_capture")
+}
+
+model NriEnquiry {
+  id                   String     @id @default(uuid())
+  userId               String?    @map("user_id")
+  fullName             String     @map("full_name")
+  email                String
+  phoneCountryCode     String?    @map("phone_country_code")
+  phoneNumber          String     @map("phone_number")
+  countryOfResidence   String?    @map("country_of_residence")
+  propertyInterest     String?    @map("property_interest")
+  preferredContactTime String?    @map("preferred_contact_time")
+  investmentStage      String?    @map("investment_stage")
+  status               LeadStatus @default(NEW)
+  createdAt            DateTime   @default(now()) @map("created_at")
+  updatedAt            DateTime   @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([status])
+  @@map("nri_enquiries")
+  @@schema("lead_capture")
+}
+
+model ScheduledCall {
+  id            String     @id @default(uuid())
+  userId        String?    @map("user_id")
+  fullName      String     @map("full_name")
+  email         String
+  phoneNumber   String     @map("phone_number")
+  preferredDate DateTime?  @map("preferred_date")
+  preferredTime String?    @map("preferred_time")
+  purposeOfCall String?    @map("purpose_of_call")
+  briefMessage  String?    @map("brief_message")
+  status        LeadStatus @default(NEW)
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([status])
+  @@map("scheduled_calls")
+  @@schema("lead_capture")
+}
+
+// ─────────────────────────────────────────────────────────────
+// media — async upload/processing lifecycle (not in the ERD;
+//         required by the S3/SQS media pipeline)
+// ─────────────────────────────────────────────────────────────
+
+enum MediaAssetStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+
+  @@schema("media")
+}
+
+model MediaAsset {
+  id          String           @id @default(uuid())
+  /// e.g. PROJECT_HERO, PROJECT_GALLERY, TEAM_PHOTO, PRESS_IMAGE, UPDATE_IMAGE,
+  /// FINANCIAL_REPORT_PDF, VIRTUAL_EXPERIENCE_MEDIA
+  entityType  String           @map("entity_type")
+  entityId    String?          @map("entity_id")
+  originalKey String           @map("original_key")
+  /// { thumbnail: url, medium: url, large: url, webp: url, avif: url, ... }
+  variants    Json?
+  status      MediaAssetStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  @@index([entityType, entityId])
+  @@index([status])
+  @@map("media_assets")
+  @@schema("media")
+}
+
+// ─────────────────────────────────────────────────────────────
+// audit — cross-cutting audit trail (not in the ERD; required
+//         by the security/observability requirements)
+// ─────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  actorUserId String?  @map("actor_user_id")
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String?  @map("entity_id")
+  beforeData  Json?    @map("before_data")
+  afterData   Json?    @map("after_data")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([actorUserId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+  @@schema("audit")
+}

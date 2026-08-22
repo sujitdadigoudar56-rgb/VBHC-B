@@ -1,0 +1,38 @@
+# compiled output
+/dist
+/build
+/generated/prisma
+
+# dependencies
+/node_modules
+
+# env files
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# tests / coverage
+/coverage
+/.nyc_output
+
+# temp
+tmp
+temp
