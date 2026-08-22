@@ -1,10 +1,58 @@
-import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+
+import awsConfig from './config/aws.config';
+import configuration from './config/configuration';
+import databaseConfig from './config/database.config';
+import redisConfig from './config/redis.config';
+import { validateEnv } from './config/env.validation';
+
+import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
+import { RedisModule } from './shared/infrastructure/redis/redis.module';
+import { S3Module } from './shared/infrastructure/s3/s3.module';
+import { LoggerModule } from './shared/infrastructure/logging/logger.module';
+import { CorrelationIdMiddleware } from './shared/infrastructure/logging/correlation-id.middleware';
+import { EventBusModule } from './shared/application/event-bus/event-bus.module';
+import { HttpExceptionFilter } from './shared/interfaces/filters/http-exception.filter';
+import { ResponseEnvelopeInterceptor } from './shared/interfaces/interceptors/response-envelope.interceptor';
+import { AuditInterceptor } from './shared/interfaces/interceptors/audit.interceptor';
+
+import { HealthModule } from './health/health.module';
 
 @Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [configuration, databaseConfig, redisConfig, awsConfig],
+      validate: validateEnv,
+    }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: parseInt(process.env.RATE_LIMIT_TTL ?? '60', 10) * 1000,
+        limit: parseInt(process.env.RATE_LIMIT_LIMIT ?? '10', 10),
+      },
+    ]),
+    LoggerModule,
+    EventBusModule,
+    PrismaModule,
+    RedisModule,
+    S3Module,
+    HealthModule,
+    // Domain modules (Identity, Project, Content, InvestorRelations, Experience,
+    // LeadCapture, Media, Notification) are added starting Step 4/5 of the build
+    // sequence — see the architecture plan's Section 10.
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_FILTER, useClass: HttpExceptionFilter },
+    { provide: APP_INTERCEPTOR, useClass: ResponseEnvelopeInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
+  ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(CorrelationIdMiddleware).forRoutes('*');
+  }
+}
