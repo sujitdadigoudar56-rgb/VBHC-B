@@ -20,6 +20,7 @@ import { ResponseEnvelopeInterceptor } from './shared/interfaces/interceptors/re
 import { AuditInterceptor } from './shared/interfaces/interceptors/audit.interceptor';
 
 import { HealthModule } from './health/health.module';
+import { IdentityModule } from './modules/identity/identity.module';
 
 @Module({
   imports: [
@@ -40,8 +41,9 @@ import { HealthModule } from './health/health.module';
     RedisModule,
     S3Module,
     HealthModule,
-    // Domain modules (Identity, Project, Content, InvestorRelations, Experience,
-    // LeadCapture, Media, Notification) are added starting Step 4/5 of the build
+    IdentityModule,
+    // Remaining domain modules (Project, Content, InvestorRelations, Experience,
+    // LeadCapture, Media, Notification) are added starting Step 5 of the build
     // sequence — see the architecture plan's Section 10.
   ],
   providers: [
