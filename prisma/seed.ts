@@ -40,8 +40,47 @@ async function main() {
   }
 
   await seedCompanyStats(prisma);
+  await seedTeamMembers(prisma);
 
   await prisma.$disconnect();
+}
+
+// Matches the copy in Figma node 1:523 ("Our Founders") and 1:544
+// ("Leadership Perspectives" carousel) on the About Us page.
+async function seedTeamMembers(prisma: PrismaClient) {
+  const existingCount = await prisma.teamMember.count();
+  if (existingCount > 0) {
+    console.log(`[seed] ${existingCount} team member(s) already exist — skipping.`);
+    return;
+  }
+
+  const members = [
+    {
+      fullName: 'Jaithirth Rao',
+      designation: 'Chairman & Managing Director',
+      roleType: 'FOUNDER',
+      bio: 'An alumnus of IIM Ahmedabad and University of Chicago, Jaithirth Rao brings over three decades of global financial and corporate leadership to VBHC. His pioneering vision governs our corporate mandate.',
+      photoUrl: '/images/founder-jaithirth-rao.png',
+      quote:
+        'At VBHC, we operate not just as developers, but as engineers of community. A home is a foundational asset; its structural integrity, timeline delivery, and design clarity represent our social contract with our customers.',
+      isFounder: true,
+      isBoardMember: true,
+      displayOrder: 0,
+    },
+    {
+      fullName: 'P. Vasudevan',
+      designation: 'Co-Founder & Executive Director',
+      roleType: 'FOUNDER',
+      bio: 'A seasoned construction and development expert, P. Vasudevan brings deep operational expertise to VBHC with over three decades of experience in project execution.',
+      photoUrl: '/images/founder-p-vasudevan.png',
+      isFounder: true,
+      isBoardMember: true,
+      displayOrder: 1,
+    },
+  ];
+
+  await prisma.teamMember.createMany({ data: members });
+  console.log(`[seed] Created ${members.length} team members.`);
 }
 
 // Matches the copy in Figma node 1:388 ("The VBHC Footprint" statistics section).

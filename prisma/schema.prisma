@@ -138,6 +138,13 @@ model TeamMember {
   roleType      String?  @map("role_type")
   bio           String?
   photoUrl      String?  @map("photo_url")
+  /// Not in the original ERD — additive field for the "Leadership Perspectives"
+  /// carousel on About Us (Figma node 1:544). Distinct from content.testimonials,
+  /// which is for external client testimonials: this is an internal statement
+  /// attributed to a team member, so it belongs on TeamMember rather than being
+  /// force-fit into the client-testimonial table. A member with a non-null quote
+  /// is eligible to appear in that carousel.
+  quote         String?
   isFounder     Boolean  @default(false) @map("is_founder")
   isBoardMember Boolean  @default(false) @map("is_board_member")
   displayOrder  Int      @default(0) @map("display_order")
