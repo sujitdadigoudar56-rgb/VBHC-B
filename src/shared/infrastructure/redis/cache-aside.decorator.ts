@@ -18,17 +18,22 @@ type AsyncMethod = (...args: unknown[]) => Promise<unknown>;
  * Redis; Redis is never treated as the source of truth. Cache eviction happens
  * explicitly in each domain's *Published/*Updated event handler via
  * RedisService.delByPrefix(), not via TTL alone.
+ *
+ * Generic over the decorated method's own signature (rather than the fixed
+ * `AsyncMethod` alias) so TypeScript's decorator-return-type check — which
+ * requires the returned descriptor to be assignable back to the original
+ * method's exact type — is satisfied for every caller's real return type.
  */
-export function Cacheable(options: CacheableOptions) {
+export function Cacheable<T extends AsyncMethod>(options: CacheableOptions) {
   return function (
     _target: object,
     _propertyKey: string | symbol,
-    descriptor: TypedPropertyDescriptor<AsyncMethod>,
-  ): TypedPropertyDescriptor<AsyncMethod> {
+    descriptor: TypedPropertyDescriptor<T>,
+  ): TypedPropertyDescriptor<T> {
     const original = descriptor.value;
     if (!original) return descriptor;
 
-    descriptor.value = async function (
+    const wrapped = async function (
       this: { redisService?: RedisService },
       ...args: unknown[]
     ): Promise<unknown> {
@@ -49,6 +54,7 @@ export function Cacheable(options: CacheableOptions) {
       return result;
     };
 
+    descriptor.value = wrapped as T;
     return descriptor;
   };
 }

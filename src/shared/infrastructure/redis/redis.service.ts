@@ -44,10 +44,15 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     return this.client;
   }
 
+  /**
+   * Cache-aside reads/writes never throw — a disconnected or unavailable Redis
+   * must degrade to "always a miss", never break the request it's caching for
+   * (Section 8/10: Redis is never the source of truth).
+   */
   async get<T>(key: string): Promise<T | null> {
-    const raw = await this.client.get(key);
-    if (!raw) return null;
     try {
+      const raw = await this.client.get(key);
+      if (!raw) return null;
       return JSON.parse(raw) as T;
     } catch {
       return null;
@@ -55,27 +60,42 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async set(key: string, value: unknown, ttlSeconds: number): Promise<void> {
-    await this.client.set(key, JSON.stringify(value), 'EX', ttlSeconds);
+    try {
+      await this.client.set(key, JSON.stringify(value), 'EX', ttlSeconds);
+    } catch {
+      // swallow — see get() comment above
+    }
   }
 
   async del(key: string): Promise<void> {
-    await this.client.del(key);
+    try {
+      await this.client.del(key);
+    } catch {
+      // swallow — see get() comment above
+    }
   }
 
   /** Delete every key matching a prefix, e.g. cache eviction on a *Published event. */
   async delByPrefix(prefix: string): Promise<void> {
-    const stream = this.client.scanStream({ match: `${prefix}*`, count: 100 });
-    const pipeline = this.client.pipeline();
-    let queued = 0;
+    try {
+      const stream = this.client.scanStream({
+        match: `${prefix}*`,
+        count: 100,
+      });
+      const pipeline = this.client.pipeline();
+      let queued = 0;
 
-    for await (const keys of stream as AsyncIterable<string[]>) {
-      if (keys.length) {
-        keys.forEach((key) => pipeline.del(key));
-        queued += keys.length;
+      for await (const keys of stream as AsyncIterable<string[]>) {
+        if (keys.length) {
+          keys.forEach((key) => pipeline.del(key));
+          queued += keys.length;
+        }
       }
-    }
 
-    if (queued > 0) await pipeline.exec();
+      if (queued > 0) await pipeline.exec();
+    } catch {
+      // swallow — see get() comment above
+    }
   }
 
   async isHealthy(): Promise<boolean> {

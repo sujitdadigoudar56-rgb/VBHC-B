@@ -21,6 +21,7 @@ import { AuditInterceptor } from './shared/interfaces/interceptors/audit.interce
 
 import { HealthModule } from './health/health.module';
 import { IdentityModule } from './modules/identity/identity.module';
+import { ContentModule } from './modules/content/content.module';
 
 @Module({
   imports: [
@@ -42,7 +43,8 @@ import { IdentityModule } from './modules/identity/identity.module';
     S3Module,
     HealthModule,
     IdentityModule,
-    // Remaining domain modules (Project, Content, InvestorRelations, Experience,
+    ContentModule,
+    // Remaining domain modules (Project, InvestorRelations, Experience,
     // LeadCapture, Media, Notification) are added starting Step 5 of the build
     // sequence — see the architecture plan's Section 10.
   ],

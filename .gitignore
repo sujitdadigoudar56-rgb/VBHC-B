@@ -36,3 +36,10 @@ Thumbs.db
 # temp
 tmp
 temp
+
+# local dev process artifacts
+dev.log
+dev.pid
+boot.log
+boot-err.log
+boot.pid

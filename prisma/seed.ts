@@ -39,7 +39,29 @@ async function main() {
     console.log(`[seed] Created SUPER_ADMIN "${email}".`);
   }
 
+  await seedCompanyStats(prisma);
+
   await prisma.$disconnect();
+}
+
+// Matches the copy in Figma node 1:388 ("The VBHC Footprint" statistics section).
+async function seedCompanyStats(prisma: PrismaClient) {
+  const existingCount = await prisma.companyStat.count();
+  if (existingCount > 0) {
+    console.log(`[seed] ${existingCount} company stat(s) already exist — skipping.`);
+    return;
+  }
+
+  const stats: Array<{ label: string; value: string; displayOrder: number }> = [
+    { label: 'Years of Construction Excellence', value: '15+', displayOrder: 0 },
+    { label: 'Homes Successfully Delivered', value: '7,500+', displayOrder: 1 },
+    { label: 'Major Real Estate Projects', value: '15+', displayOrder: 2 },
+    { label: 'Metro Cities Nationwide', value: '4', displayOrder: 3 },
+    { label: 'Customer Satisfaction Index', value: '98%', displayOrder: 4 },
+  ];
+
+  await prisma.companyStat.createMany({ data: stats });
+  console.log(`[seed] Created ${stats.length} company stats.`);
 }
 
 main().catch((error: unknown) => {
