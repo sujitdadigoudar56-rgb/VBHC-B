@@ -4,11 +4,13 @@ export const LEAD_SUBMITTED_EVENTS = {
   CONSULTATION_REQUEST: 'lead.consultation-request.submitted',
   NRI_ENQUIRY: 'lead.nri-enquiry.submitted',
   SCHEDULED_CALL: 'lead.scheduled-call.submitted',
+  CHAT_MESSAGE: 'lead.chat-message.submitted',
 } as const;
 
 export interface LeadSubmittedPayload {
   leadId: string;
-  leadType: 'CONSULTATION_REQUEST' | 'NRI_ENQUIRY' | 'SCHEDULED_CALL';
+  leadType:
+    'CONSULTATION_REQUEST' | 'NRI_ENQUIRY' | 'SCHEDULED_CALL' | 'CHAT_MESSAGE';
   fullName: string;
   email: string;
   phoneNumber?: string;
@@ -31,6 +33,12 @@ export class NriEnquirySubmittedEvent extends DomainEvent<LeadSubmittedPayload> 
 export class ScheduledCallSubmittedEvent extends DomainEvent<LeadSubmittedPayload> {
   constructor(payload: LeadSubmittedPayload, correlationId?: string) {
     super(LEAD_SUBMITTED_EVENTS.SCHEDULED_CALL, payload, correlationId);
+  }
+}
+
+export class ChatMessageSubmittedEvent extends DomainEvent<LeadSubmittedPayload> {
+  constructor(payload: LeadSubmittedPayload, correlationId?: string) {
+    super(LEAD_SUBMITTED_EVENTS.CHAT_MESSAGE, payload, correlationId);
   }
 }
 

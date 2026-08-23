@@ -22,6 +22,14 @@ import {
   AdminScheduledCallsController,
 } from './scheduled-calls/api/scheduled-calls.controller';
 
+import { CHAT_MESSAGE_REPOSITORY } from './chat-messages/domain/chat-message-repository.interface';
+import { PrismaChatMessageRepository } from './chat-messages/infrastructure/prisma-chat-message.repository';
+import { ChatMessageService } from './chat-messages/application/chat-message.service';
+import {
+  ChatMessagesController,
+  AdminChatMessagesController,
+} from './chat-messages/api/chat-messages.controller';
+
 /**
  * Lead Capture bounded context. Imports IdentityModule for its exported
  * UserService — the only sanctioned path to upsert a visitor record, since
@@ -39,6 +47,8 @@ import {
     AdminNriEnquiriesController,
     ScheduledCallsController,
     AdminScheduledCallsController,
+    ChatMessagesController,
+    AdminChatMessagesController,
   ],
   providers: [
     {
@@ -53,6 +63,8 @@ import {
       useClass: PrismaScheduledCallRepository,
     },
     ScheduledCallService,
+    { provide: CHAT_MESSAGE_REPOSITORY, useClass: PrismaChatMessageRepository },
+    ChatMessageService,
   ],
 })
 export class LeadCaptureModule {}

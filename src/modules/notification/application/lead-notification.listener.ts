@@ -24,6 +24,7 @@ export class LeadNotificationListener {
   @OnEvent(LEAD_SUBMITTED_EVENTS.CONSULTATION_REQUEST)
   @OnEvent(LEAD_SUBMITTED_EVENTS.NRI_ENQUIRY)
   @OnEvent(LEAD_SUBMITTED_EVENTS.SCHEDULED_CALL)
+  @OnEvent(LEAD_SUBMITTED_EVENTS.CHAT_MESSAGE)
   async handleLeadSubmitted(
     event: DomainEvent<LeadSubmittedPayload>,
   ): Promise<void> {

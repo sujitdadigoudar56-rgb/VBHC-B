@@ -8,6 +8,7 @@ import configuration from './config/configuration';
 import databaseConfig from './config/database.config';
 import redisConfig from './config/redis.config';
 import revalidationConfig from './config/revalidation.config';
+import chatConfig from './config/chat.config';
 import { validateEnv } from './config/env.validation';
 
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
@@ -40,6 +41,7 @@ import { SiteRevalidationModule } from './modules/site-revalidation/site-revalid
         redisConfig,
         awsConfig,
         revalidationConfig,
+        chatConfig,
       ],
       validate: validateEnv,
     }),

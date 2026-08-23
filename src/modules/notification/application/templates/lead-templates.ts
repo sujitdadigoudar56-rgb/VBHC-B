@@ -1,10 +1,11 @@
 export type LeadType =
-  'CONSULTATION_REQUEST' | 'NRI_ENQUIRY' | 'SCHEDULED_CALL';
+  'CONSULTATION_REQUEST' | 'NRI_ENQUIRY' | 'SCHEDULED_CALL' | 'CHAT_MESSAGE';
 
 const LEAD_LABEL: Record<LeadType, string> = {
   CONSULTATION_REQUEST: 'private consultation request',
   NRI_ENQUIRY: 'NRI enquiry',
   SCHEDULED_CALL: 'call-back request',
+  CHAT_MESSAGE: 'chat message',
 };
 
 export interface LeadTemplateData {

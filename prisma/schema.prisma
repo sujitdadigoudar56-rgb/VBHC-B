@@ -390,6 +390,31 @@ model NriEnquiry {
   @@schema("lead_capture")
 }
 
+/// Messages left through the floating chat widget. Chat is asynchronous here:
+/// a visitor leaves a message and the sales desk replies by email, so this is a
+/// lead like any other rather than a live conversation transcript. Modelling it
+/// in Lead Capture means it inherits the existing status lifecycle, admin
+/// queue and alerting instead of standing up a Chat context for one table.
+model ChatMessage {
+  id          String     @id @default(uuid())
+  userId      String?    @map("user_id")
+  fullName    String     @map("full_name")
+  email       String
+  phoneNumber String?    @map("phone_number")
+  message     String
+  /// Where the visitor was when they opened the widget - the sales desk needs
+  /// to know which project or page prompted the question.
+  pageUrl     String?    @map("page_url")
+  status      LeadStatus @default(NEW)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([status])
+  @@map("chat_messages")
+  @@schema("lead_capture")
+}
+
 model ScheduledCall {
   id            String     @id @default(uuid())
   userId        String?    @map("user_id")
