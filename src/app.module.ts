@@ -24,6 +24,7 @@ import { IdentityModule } from './modules/identity/identity.module';
 import { ContentModule } from './modules/content/content.module';
 import { ProjectModule } from './modules/project/project.module';
 import { ExperienceModule } from './modules/experience/experience.module';
+import { InvestorRelationsModule } from './modules/investor-relations/investor-relations.module';
 import { LeadCaptureModule } from './modules/lead-capture/lead-capture.module';
 import { NotificationModule } from './modules/notification/notification.module';
 
@@ -50,10 +51,11 @@ import { NotificationModule } from './modules/notification/notification.module';
     ContentModule,
     ProjectModule,
     ExperienceModule,
+    InvestorRelationsModule,
     LeadCaptureModule,
     NotificationModule,
-    // Remaining domain modules (InvestorRelations, Media) are added as the
-    // Figma pages that need them are built.
+    // Remaining domain modules (Media) are added as the Figma pages that need
+    // them are built.
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

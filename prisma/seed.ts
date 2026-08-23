@@ -46,6 +46,8 @@ async function main() {
   await seedProjects(prisma);
   await seedVirtualExperiences(prisma);
   await seedTestimonials(prisma);
+  await seedFinancialReports(prisma);
+  await seedShareInfo(prisma);
 
   await prisma.$disconnect();
 }
@@ -385,12 +387,6 @@ async function seedLatestUpdates(prisma: PrismaClient) {
 // Matches the copy in Figma node 1:523 ("Our Founders") and 1:544
 // ("Leadership Perspectives" carousel) on the About Us page.
 async function seedTeamMembers(prisma: PrismaClient) {
-  const existingCount = await prisma.teamMember.count();
-  if (existingCount > 0) {
-    console.log(`[seed] ${existingCount} team member(s) already exist — skipping.`);
-    return;
-  }
-
   const members = [
     {
       fullName: 'Jaithirth Rao',
@@ -414,10 +410,134 @@ async function seedTeamMembers(prisma: PrismaClient) {
       isBoardMember: true,
       displayOrder: 1,
     },
+    // Non-founder directors from the Investors page board carousel
+    // (Figma node 1:2133). Jaithirth Rao appears there too — he is already
+    // seeded above with isBoardMember, so the board section picks him up
+    // without a duplicate row.
+    {
+      fullName: 'S. N. Subrahmanyan',
+      designation: 'Non-Executive Director',
+      roleType: 'BOARD',
+      bio: 'With extensive infrastructure execution expertise, S.N. Subrahmanyan drives operational standards, ensuring our design parameters align with heavy structural safety.',
+      photoUrl: '/images/director-sn-subrahmanyan.png',
+      isFounder: false,
+      isBoardMember: true,
+      displayOrder: 2,
+    },
+    {
+      fullName: 'Sridhar Srinivasan',
+      designation: 'Independent Director',
+      roleType: 'BOARD',
+      bio: 'Guiding the company on corporate audit processes, Sridhar ensures compliance, absolute transparency, and shareholder value creation are prioritised.',
+      photoUrl: '/images/director-sridhar-srinivasan.png',
+      isFounder: false,
+      isBoardMember: true,
+      displayOrder: 3,
+    },
   ];
 
-  await prisma.teamMember.createMany({ data: members });
-  console.log(`[seed] Created ${members.length} team members.`);
+  // Per-member rather than an all-or-nothing count check: the board directors
+  // were added after the founders had already been seeded, so a blanket
+  // "table is non-empty, skip" would silently never insert them.
+  const existing = await prisma.teamMember.findMany({
+    select: { fullName: true },
+  });
+  const existingNames = new Set(existing.map((member) => member.fullName));
+  const missing = members.filter(
+    (member) => !existingNames.has(member.fullName),
+  );
+
+  if (missing.length === 0) {
+    console.log(`[seed] All ${members.length} team members already exist — skipping.`);
+    return;
+  }
+
+  await prisma.teamMember.createMany({ data: missing });
+  console.log(`[seed] Created ${missing.length} team member(s).`);
+}
+
+// Matches the "Financial Reports & Disclosures" grid in Figma node 1:2060.
+// file_url points at the public site placeholder used in the design; real PDFs
+// land here once the Media pipeline (Section 7) is wired up.
+async function seedFinancialReports(prisma: PrismaClient) {
+  const existingCount = await prisma.financialReport.count();
+  if (existingCount > 0) {
+    console.log(`[seed] ${existingCount} financial report(s) already exist — skipping.`);
+    return;
+  }
+
+  const publishedDate = new Date(Date.UTC(2025, 9, 1));
+  const reports: Array<Prisma.FinancialReportCreateManyInput> = [
+    {
+      title: 'Annual Report 2024-25',
+      reportType: 'ANNUAL_REPORT',
+      fiscalYear: '2024-25',
+      fileUrl: 'https://vbhc.com',
+      publishedDate,
+    },
+    {
+      title: 'Quarterly Results Q2 FY25',
+      reportType: 'QUARTERLY_RESULT',
+      fiscalYear: '2024-25',
+      quarter: 'Q2',
+      fileUrl: 'https://vbhc.com',
+      publishedDate,
+    },
+    {
+      title: 'Investor Presentation',
+      reportType: 'INVESTOR_PRESENTATION',
+      fiscalYear: '2024-25',
+      fileUrl: 'https://vbhc.com',
+      publishedDate,
+    },
+    {
+      title: 'Corporate Governance Report',
+      reportType: 'GOVERNANCE',
+      fiscalYear: '2024-25',
+      fileUrl: 'https://vbhc.com',
+      publishedDate,
+    },
+    {
+      title: 'Shareholding Pattern',
+      reportType: 'SHAREHOLDING_PATTERN',
+      fiscalYear: '2024-25',
+      fileUrl: 'https://vbhc.com',
+      publishedDate,
+    },
+    {
+      title: 'Board of Directors',
+      reportType: 'GOVERNANCE',
+      fiscalYear: '2024-25',
+      fileUrl: 'https://vbhc.com',
+      publishedDate,
+    },
+  ];
+
+  await prisma.financialReport.createMany({ data: reports });
+  console.log(`[seed] Created ${reports.length} financial reports.`);
+}
+
+// Matches the "Share Information" panel in Figma node 1:2174. Single row by
+// design — see IShareInfoRepository.
+async function seedShareInfo(prisma: PrismaClient) {
+  const existingCount = await prisma.shareInfo.count();
+  if (existingCount > 0) {
+    console.log('[seed] Share info already exists — skipping.');
+    return;
+  }
+
+  await prisma.shareInfo.create({
+    data: {
+      title: 'Share Information',
+      bseCode: '540000',
+      nseCode: 'VBHC',
+      isin: 'INE123H01018',
+      registrarName: 'KFin Technologies Limited',
+      registrarContact:
+        'Karvy Selenium Tower B, Plot 31-32, Gachibowli, Financial District, Nanakramguda, Hyderabad 500032',
+    },
+  });
+  console.log('[seed] Created share info.');
 }
 
 // Matches the copy in Figma node 1:388 ("The VBHC Footprint" statistics section).
