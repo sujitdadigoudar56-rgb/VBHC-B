@@ -1,4 +1,4 @@
-import { plainToInstance } from 'class-transformer';
+import { plainToInstance, Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsIn,
@@ -18,6 +18,28 @@ enum Environment {
 }
 
 /**
+ * Parses an env var into a real boolean.
+ *
+ * REQUIRED for every boolean env var: `enableImplicitConversion` coerces via
+ * Boolean(value), and `Boolean('false') === true`, so the string "false" would
+ * silently validate as `true`. Because the validated object is merged back over
+ * process.env, that wrong value then propagates to every config factory —
+ * silently flipping flags like SMTP_SECURE on. Only the literal strings
+ * "true"/"1" are truthy here; "false"/"0"/empty are false.
+ */
+function ToBoolean() {
+  return Transform(({ value }: { value: unknown }) => {
+    if (typeof value === 'boolean') return value;
+    if (typeof value !== 'string') return value;
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') return true;
+    if (normalized === 'false' || normalized === '0' || normalized === '')
+      return false;
+    return value; // leave anything unexpected for @IsBoolean() to reject
+  });
+}
+
+/**
  * Every environment variable the application reads MUST be declared here.
  * `main.ts` calls `validateEnv` before the Nest application is created so the
  * process fails fast with a readable error instead of surfacing undefined
@@ -28,6 +50,7 @@ class EnvironmentVariables {
   @IsOptional()
   NODE_ENV: Environment = Environment.Development;
 
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(65535)
@@ -47,6 +70,7 @@ class EnvironmentVariables {
   @IsString()
   REDIS_HOST: string;
 
+  @Type(() => Number)
   @IsInt()
   REDIS_PORT: number;
 
@@ -101,9 +125,11 @@ class EnvironmentVariables {
   @IsString()
   SMTP_HOST: string;
 
+  @Type(() => Number)
   @IsInt()
   SMTP_PORT: number;
 
+  @ToBoolean()
   @IsBoolean()
   @IsOptional()
   SMTP_SECURE: boolean = false;
@@ -122,10 +148,12 @@ class EnvironmentVariables {
   @IsString()
   SALES_TEAM_ALERT_EMAIL: string;
 
+  @Type(() => Number)
   @IsInt()
   @IsOptional()
   RATE_LIMIT_TTL: number = 60;
 
+  @Type(() => Number)
   @IsInt()
   @IsOptional()
   RATE_LIMIT_LIMIT: number = 10;
@@ -138,9 +166,7 @@ class EnvironmentVariables {
 export function validateEnv(
   config: Record<string, unknown>,
 ): EnvironmentVariables {
-  const validatedConfig = plainToInstance(EnvironmentVariables, config, {
-    enableImplicitConversion: true,
-  });
+  const validatedConfig = plainToInstance(EnvironmentVariables, config);
   const errors = validateSync(validatedConfig, {
     skipMissingProperties: false,
   });

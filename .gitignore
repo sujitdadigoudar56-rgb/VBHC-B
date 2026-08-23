@@ -43,3 +43,5 @@ dev.pid
 boot.log
 boot-err.log
 boot.pid
+
+maildev.log
