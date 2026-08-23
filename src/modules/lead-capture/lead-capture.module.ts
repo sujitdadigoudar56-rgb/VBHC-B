@@ -14,13 +14,21 @@ import {
   AdminNriEnquiriesController,
 } from './nri-enquiries/api/nri-enquiries.controller';
 
+import { SCHEDULED_CALL_REPOSITORY } from './scheduled-calls/domain/scheduled-call-repository.interface';
+import { PrismaScheduledCallRepository } from './scheduled-calls/infrastructure/prisma-scheduled-call.repository';
+import { ScheduledCallService } from './scheduled-calls/application/scheduled-call.service';
+import {
+  ScheduledCallsController,
+  AdminScheduledCallsController,
+} from './scheduled-calls/api/scheduled-calls.controller';
+
 /**
  * Lead Capture bounded context. Imports IdentityModule for its exported
  * UserService — the only sanctioned path to upsert a visitor record, since
  * identity.users belongs to Identity (Section 4).
  *
- * NRI Enquiries and Scheduled Calls join as sibling sub-features when the
- * pages that need them are built.
+ * All three sub-features from the ERD are present: consultation requests,
+ * NRI enquiries, and scheduled calls.
  */
 @Module({
   imports: [IdentityModule],
@@ -29,6 +37,8 @@ import {
     AdminConsultationRequestsController,
     NriEnquiriesController,
     AdminNriEnquiriesController,
+    ScheduledCallsController,
+    AdminScheduledCallsController,
   ],
   providers: [
     {
@@ -38,6 +48,11 @@ import {
     ConsultationRequestService,
     { provide: NRI_ENQUIRY_REPOSITORY, useClass: PrismaNriEnquiryRepository },
     NriEnquiryService,
+    {
+      provide: SCHEDULED_CALL_REPOSITORY,
+      useClass: PrismaScheduledCallRepository,
+    },
+    ScheduledCallService,
   ],
 })
 export class LeadCaptureModule {}
