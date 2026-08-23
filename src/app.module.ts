@@ -22,6 +22,7 @@ import { AuditInterceptor } from './shared/interfaces/interceptors/audit.interce
 import { HealthModule } from './health/health.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { ContentModule } from './modules/content/content.module';
+import { ProjectModule } from './modules/project/project.module';
 
 @Module({
   imports: [
@@ -44,9 +45,9 @@ import { ContentModule } from './modules/content/content.module';
     HealthModule,
     IdentityModule,
     ContentModule,
-    // Remaining domain modules (Project, InvestorRelations, Experience,
-    // LeadCapture, Media, Notification) are added starting Step 5 of the build
-    // sequence — see the architecture plan's Section 10.
+    ProjectModule,
+    // Remaining domain modules (InvestorRelations, Experience, LeadCapture,
+    // Media, Notification) are added as the Figma pages that need them are built.
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

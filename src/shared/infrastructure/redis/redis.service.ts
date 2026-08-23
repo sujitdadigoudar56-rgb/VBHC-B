@@ -28,10 +28,23 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       port,
       password,
       lazyConnect: false,
-      maxRetriesPerRequest: 3,
+      maxRetriesPerRequest: 1,
+      // Critical for cache-aside: ioredis otherwise QUEUES commands while
+      // disconnected, so a get() never settles and the request that was merely
+      // trying to read cache hangs instead of falling through to Postgres.
+      // Failing fast is what makes "Redis is down" a cache miss, not an outage.
+      enableOfflineQueue: false,
+      connectTimeout: 2000,
+      // Back off reconnect attempts rather than hammering a dead server.
+      retryStrategy: (attempt) => Math.min(attempt * 500, 10_000),
     });
+    // Logged at debug: with enableOfflineQueue off, a down Redis emits an error
+    // per reconnect attempt, and that is an expected degraded state (cache
+    // misses), not an application failure worth an ERROR line per attempt.
     this.client.on('error', (err) =>
-      this.logger.error(`Redis error: ${err.message}`),
+      this.logger.debug(
+        `Redis unavailable (serving cache misses): ${err.message}`,
+      ),
     );
     this.client.on('connect', () => this.logger.log('Connected to Redis'));
   }

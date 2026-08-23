@@ -3,7 +3,7 @@
 import 'dotenv/config';
 import * as bcrypt from 'bcrypt';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
+import { PrismaClient, type Prisma } from '../generated/prisma/client';
 import { UserRole } from '../generated/prisma/enums';
 
 const BCRYPT_SALT_ROUNDS = 12;
@@ -43,8 +43,149 @@ async function main() {
   await seedTeamMembers(prisma);
   await seedPressReleases(prisma);
   await seedLatestUpdates(prisma);
+  await seedProjects(prisma);
 
   await prisma.$disconnect();
+}
+
+// Matches the three carousels in Figma node 1:941 / 1:1009 / 1:1089 (Projects page).
+// Property types come from the footer's "Residences" nav (Apartments, Villas,
+// Plotted Estates) across every page.
+async function seedProjects(prisma: PrismaClient) {
+  const existingCount = await prisma.project.count();
+  if (existingCount > 0) {
+    console.log(`[seed] ${existingCount} project(s) already exist — skipping.`);
+    return;
+  }
+
+  const propertyTypeSeeds = [
+    { name: 'Apartments', slug: 'apartments', description: 'Multi-storey apartment residences.' },
+    { name: 'Villas', slug: 'villas', description: 'Independent and row-house villas.' },
+    { name: 'Plotted Estates', slug: 'plotted-estates', description: 'Serviced plotted developments.' },
+  ];
+  await prisma.propertyType.createMany({ data: propertyTypeSeeds });
+  const propertyTypes = await prisma.propertyType.findMany();
+  const typeBySlug = new Map(propertyTypes.map((t) => [t.slug, t.id]));
+  console.log(`[seed] Created ${propertyTypeSeeds.length} property types.`);
+
+  const projectSeeds: Array<{
+    project: Prisma.ProjectCreateInput;
+    links: Array<{ slug: string; bhkConfig?: string; priceRange?: string }>;
+  }> = [
+    // Completed (Past Portfolio)
+    {
+      project: {
+        name: 'VBHC Palmhaven', slug: 'vbhc-palmhaven',
+        location: 'Off Mysore Road, Bangalore', city: 'Bangalore',
+        status: 'COMPLETED', unitsCompleted: 420, totalUnits: 420,
+        deliveryDate: new Date('2021-12-01'), heroImageUrl: '/images/project-palmhaven.png',
+        isPublished: true,
+      },
+      links: [{ slug: 'apartments', bhkConfig: '2 & 3 BHK Apartments' }],
+    },
+    {
+      project: {
+        name: 'VBHC Ridgeview', slug: 'vbhc-ridgeview',
+        location: 'Chandapura, Bangalore', city: 'Bangalore',
+        status: 'COMPLETED', unitsCompleted: 290, totalUnits: 290,
+        deliveryDate: new Date('2022-12-01'), heroImageUrl: '/images/project-ridgeview.png',
+        isPublished: true,
+      },
+      links: [{ slug: 'apartments', bhkConfig: '2 & 3 BHK Apartments' }],
+    },
+    {
+      project: {
+        name: 'VBHC Green Meadows', slug: 'vbhc-green-meadows',
+        location: 'Electronic City, Bangalore', city: 'Bangalore',
+        status: 'COMPLETED', unitsCompleted: 150, totalUnits: 150,
+        deliveryDate: new Date('2023-12-01'), heroImageUrl: '/images/project-green-meadows.png',
+        isPublished: true,
+      },
+      links: [{ slug: 'villas', bhkConfig: '3 & 4 BHK Villas' }],
+    },
+    // Ongoing (Present Portfolio)
+    {
+      project: {
+        name: 'VBHC Serene Terraces', slug: 'vbhc-serene-terraces',
+        location: 'Whitefield, Bangalore', city: 'Bangalore',
+        status: 'ONGOING', totalUnits: 360,
+        expectedCompletion: new Date('2026-06-01'),
+        heroImageUrl: '/images/project-serene-terraces.png', isPublished: true,
+      },
+      links: [{ slug: 'apartments', bhkConfig: '2 & 3 BHK Apartments', priceRange: '₹62L - ₹95L' }],
+    },
+    {
+      project: {
+        name: 'VBHC Spring Orchards', slug: 'vbhc-spring-orchards',
+        location: 'Electronic City Phase II, Bangalore', city: 'Bangalore',
+        status: 'ONGOING', totalUnits: 480,
+        expectedCompletion: new Date('2026-11-01'),
+        heroImageUrl: '/images/project-spring-orchards.png', isPublished: true,
+      },
+      links: [{ slug: 'apartments', bhkConfig: 'Smart Studios & 2 BHK', priceRange: '₹38L - ₹72L' }],
+    },
+    {
+      project: {
+        name: 'VBHC Oakwood Estates', slug: 'vbhc-oakwood-estates',
+        location: 'North Bangalore Corridor', city: 'Bangalore',
+        status: 'ONGOING', totalUnits: 120,
+        expectedCompletion: new Date('2027-06-01'),
+        heroImageUrl: '/images/project-oakwood-estates.png', isPublished: true,
+      },
+      links: [{ slug: 'villas', bhkConfig: 'Exclusive Row Houses', priceRange: '₹1.4Cr - ₹2.1Cr' }],
+    },
+    // Upcoming (Future Portfolio)
+    {
+      project: {
+        name: 'VBHC Horizon Heights', slug: 'vbhc-horizon-heights',
+        location: 'Srinivaspura, Bangalore', city: 'Bangalore',
+        description:
+          'A visionary sky-apartment residential development conceptualized for high-density, smart urban planning and exceptional shared parks.',
+        status: 'UPCOMING', expectedCompletion: new Date('2026-07-01'),
+        heroImageUrl: '/images/project-horizon-heights.png', isPublished: true,
+      },
+      links: [{ slug: 'apartments' }],
+    },
+    {
+      project: {
+        name: 'VBHC Pine Meadows', slug: 'vbhc-pine-meadows',
+        location: 'Devanahalli, Bangalore', city: 'Bangalore',
+        description:
+          'An expansive plotted estate project introducing advanced sustainable community water grids and eco-friendly landscaping.',
+        status: 'UPCOMING', expectedCompletion: new Date('2026-10-01'),
+        heroImageUrl: '/images/project-pine-meadows.png', isPublished: true,
+      },
+      links: [{ slug: 'plotted-estates' }],
+    },
+    {
+      project: {
+        name: 'VBHC Crestview Manor', slug: 'vbhc-crestview-manor',
+        location: 'Sarjapur Road, Bangalore', city: 'Bangalore',
+        description:
+          'A collection of contemporary low-rise homes integrating green rooftop design and advanced building thermal efficiency.',
+        status: 'UPCOMING', expectedCompletion: new Date('2027-01-01'),
+        heroImageUrl: '/images/project-crestview-manor.png', isPublished: true,
+      },
+      links: [{ slug: 'villas' }],
+    },
+  ];
+
+  for (const { project, links } of projectSeeds) {
+    const created = await prisma.project.create({ data: project });
+    for (const link of links) {
+      const propertyTypeId = typeBySlug.get(link.slug);
+      if (!propertyTypeId) continue;
+      await prisma.projectPropertyType.create({
+        data: {
+          projectId: created.id,
+          propertyTypeId,
+          bhkConfig: link.bhkConfig,
+          priceRange: link.priceRange,
+        },
+      });
+    }
+  }
+  console.log(`[seed] Created ${projectSeeds.length} projects with property-type links.`);
 }
 
 // Matches the press cards in Figma node 1:719 (Homes page, Press-Releases-Row).
