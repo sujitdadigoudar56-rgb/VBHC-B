@@ -23,6 +23,7 @@ import { HealthModule } from './health/health.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { ContentModule } from './modules/content/content.module';
 import { ProjectModule } from './modules/project/project.module';
+import { ExperienceModule } from './modules/experience/experience.module';
 
 @Module({
   imports: [
@@ -46,8 +47,9 @@ import { ProjectModule } from './modules/project/project.module';
     IdentityModule,
     ContentModule,
     ProjectModule,
-    // Remaining domain modules (InvestorRelations, Experience, LeadCapture,
-    // Media, Notification) are added as the Figma pages that need them are built.
+    ExperienceModule,
+    // Remaining domain modules (InvestorRelations, LeadCapture, Media,
+    // Notification) are added as the Figma pages that need them are built.
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

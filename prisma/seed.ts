@@ -44,8 +44,48 @@ async function main() {
   await seedPressReleases(prisma);
   await seedLatestUpdates(prisma);
   await seedProjects(prisma);
+  await seedVirtualExperiences(prisma);
 
   await prisma.$disconnect();
+}
+
+// Matches the category cards in Figma node 1:1277 (Experience page carousel).
+async function seedVirtualExperiences(prisma: PrismaClient) {
+  const existingCount = await prisma.virtualExperience.count();
+  if (existingCount > 0) {
+    console.log(`[seed] ${existingCount} virtual experience(s) already exist — skipping.`);
+    return;
+  }
+
+  const experiences = [
+    {
+      title: 'Virtual Site Tours',
+      description: 'Explore projects from anywhere',
+      experienceType: 'SITE_TOUR',
+      thumbnailUrl: '/images/experience-site-tours.png',
+    },
+    {
+      title: 'Model Apartment Walkthrough',
+      description: 'Step inside designed homes',
+      experienceType: 'WALKTHROUGH',
+      thumbnailUrl: '/images/experience-model-walkthrough.png',
+    },
+    {
+      title: 'Neighbourhood Guide',
+      description: 'Discover the lifestyle around communities',
+      experienceType: 'NEIGHBOURHOOD',
+      thumbnailUrl: '/images/experience-neighbourhood.png',
+    },
+    {
+      title: 'Construction Progress',
+      description: 'Watch your future home take shape',
+      experienceType: 'CONSTRUCTION',
+      thumbnailUrl: '/images/experience-construction.png',
+    },
+  ];
+
+  await prisma.virtualExperience.createMany({ data: experiences });
+  console.log(`[seed] Created ${experiences.length} virtual experiences.`);
 }
 
 // Matches the three carousels in Figma node 1:941 / 1:1009 / 1:1089 (Projects page).
