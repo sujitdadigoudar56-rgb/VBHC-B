@@ -161,6 +161,22 @@ class EnvironmentVariables {
   @IsString()
   @IsOptional()
   LOG_LEVEL: string = 'info';
+
+  // All optional: with these unset the site simply falls back to time-based
+  // ISR, which is the correct behaviour for local dev and tests.
+  @IsUrl({ require_tld: false })
+  @IsOptional()
+  FRONTEND_REVALIDATE_URL?: string;
+
+  @IsString()
+  @IsOptional()
+  REVALIDATE_SECRET?: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(100)
+  @IsOptional()
+  REVALIDATE_TIMEOUT_MS: number = 5000;
 }
 
 export function validateEnv(

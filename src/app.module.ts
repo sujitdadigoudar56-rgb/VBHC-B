@@ -7,6 +7,7 @@ import awsConfig from './config/aws.config';
 import configuration from './config/configuration';
 import databaseConfig from './config/database.config';
 import redisConfig from './config/redis.config';
+import revalidationConfig from './config/revalidation.config';
 import { validateEnv } from './config/env.validation';
 
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
@@ -27,12 +28,19 @@ import { ExperienceModule } from './modules/experience/experience.module';
 import { InvestorRelationsModule } from './modules/investor-relations/investor-relations.module';
 import { LeadCaptureModule } from './modules/lead-capture/lead-capture.module';
 import { NotificationModule } from './modules/notification/notification.module';
+import { SiteRevalidationModule } from './modules/site-revalidation/site-revalidation.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [configuration, databaseConfig, redisConfig, awsConfig],
+      load: [
+        configuration,
+        databaseConfig,
+        redisConfig,
+        awsConfig,
+        revalidationConfig,
+      ],
       validate: validateEnv,
     }),
     ThrottlerModule.forRoot([
@@ -54,6 +62,7 @@ import { NotificationModule } from './modules/notification/notification.module';
     InvestorRelationsModule,
     LeadCaptureModule,
     NotificationModule,
+    SiteRevalidationModule,
     // Remaining domain modules (Media) are added as the Figma pages that need
     // them are built.
   ],

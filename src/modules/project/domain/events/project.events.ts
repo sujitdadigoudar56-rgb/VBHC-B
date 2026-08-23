@@ -7,6 +7,13 @@ import { DomainEvent } from '../../../../shared/domain/domain-event';
  * changes to accommodate it.
  */
 
+export const PROJECT_EVENTS = {
+  CREATED: 'project.created',
+  UPDATED: 'project.updated',
+  PUBLISHED: 'project.published',
+  PROPERTY_TYPE_LINKED: 'project.property-type.linked',
+} as const;
+
 export interface ProjectEventPayload {
   projectId: string;
   slug: string;
@@ -15,19 +22,19 @@ export interface ProjectEventPayload {
 
 export class ProjectCreatedEvent extends DomainEvent<ProjectEventPayload> {
   constructor(payload: ProjectEventPayload, correlationId?: string) {
-    super('project.created', payload, correlationId);
+    super(PROJECT_EVENTS.CREATED, payload, correlationId);
   }
 }
 
 export class ProjectUpdatedEvent extends DomainEvent<ProjectEventPayload> {
   constructor(payload: ProjectEventPayload, correlationId?: string) {
-    super('project.updated', payload, correlationId);
+    super(PROJECT_EVENTS.UPDATED, payload, correlationId);
   }
 }
 
 export class ProjectPublishedEvent extends DomainEvent<ProjectEventPayload> {
   constructor(payload: ProjectEventPayload, correlationId?: string) {
-    super('project.published', payload, correlationId);
+    super(PROJECT_EVENTS.PUBLISHED, payload, correlationId);
   }
 }
 
@@ -41,6 +48,6 @@ export class ProjectPropertyTypeLinkedEvent extends DomainEvent<ProjectPropertyT
     payload: ProjectPropertyTypeLinkedPayload,
     correlationId?: string,
   ) {
-    super('project.property-type.linked', payload, correlationId);
+    super(PROJECT_EVENTS.PROPERTY_TYPE_LINKED, payload, correlationId);
   }
 }

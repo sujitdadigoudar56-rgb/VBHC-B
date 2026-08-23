@@ -2,6 +2,11 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Cacheable } from '../../../../shared/infrastructure/redis/cache-aside.decorator';
 import { RedisService } from '../../../../shared/infrastructure/redis/redis.service';
 import {
+  EVENT_PUBLISHER,
+  type IEventPublisher,
+} from '../../../../shared/application/event-bus/event-publisher.interface';
+import { CompanyStatChangedEvent } from '../domain/events/company-stat.events';
+import {
   COMPANY_STAT_REPOSITORY,
   type ICompanyStatRepository,
 } from '../domain/company-stat-repository.interface';
@@ -18,6 +23,8 @@ export class CompanyStatService {
     @Inject(COMPANY_STAT_REPOSITORY)
     private readonly repository: ICompanyStatRepository,
     private readonly redisService: RedisService,
+    @Inject(EVENT_PUBLISHER)
+    private readonly eventPublisher: IEventPublisher,
   ) {}
 
   @Cacheable({ keyPrefix: CACHE_PREFIX, ttlSeconds: CACHE_TTL_SECONDS })
@@ -28,7 +35,7 @@ export class CompanyStatService {
 
   async create(dto: CreateCompanyStatDto): Promise<CompanyStatResponseDto> {
     const stat = await this.repository.create(dto);
-    await this.invalidateCache();
+    await this.onContentChanged();
     return CompanyStatResponseDto.fromEntity(stat);
   }
 
@@ -38,19 +45,19 @@ export class CompanyStatService {
   ): Promise<CompanyStatResponseDto> {
     await this.assertExists(id);
     const stat = await this.repository.update(id, dto);
-    await this.invalidateCache();
+    await this.onContentChanged();
     return CompanyStatResponseDto.fromEntity(stat);
   }
 
   async delete(id: string): Promise<void> {
     await this.assertExists(id);
     await this.repository.delete(id);
-    await this.invalidateCache();
+    await this.onContentChanged();
   }
 
   async reorder(orderedIds: string[]): Promise<void> {
     await this.repository.reorder(orderedIds);
-    await this.invalidateCache();
+    await this.onContentChanged();
   }
 
   private async assertExists(id: string): Promise<void> {
@@ -58,7 +65,13 @@ export class CompanyStatService {
     if (!existing) throw new NotFoundException(`Company stat ${id} not found`);
   }
 
-  private async invalidateCache(): Promise<void> {
+  /**
+   * Single seam for every mutation: drop the read cache, then announce the
+   * change so leaf consumers (frontend ISR revalidation) can react. The publish
+   * is fire-and-forget — a consumer being down must never fail an edit.
+   */
+  private async onContentChanged(): Promise<void> {
     await this.redisService.delByPrefix(CACHE_PREFIX);
+    void this.eventPublisher.publish(new CompanyStatChangedEvent());
   }
 }

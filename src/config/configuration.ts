@@ -56,4 +56,9 @@ export default () => ({
   log: {
     level: process.env.LOG_LEVEL ?? 'info',
   },
+  revalidation: {
+    webhookUrl: process.env.FRONTEND_REVALIDATE_URL || undefined,
+    secret: process.env.REVALIDATE_SECRET || undefined,
+    timeoutMs: parseInt(process.env.REVALIDATE_TIMEOUT_MS ?? '5000', 10),
+  },
 });

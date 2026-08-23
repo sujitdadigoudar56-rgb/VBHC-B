@@ -6,6 +6,11 @@ import {
 } from '@nestjs/common';
 import { Cacheable } from '../../../shared/infrastructure/redis/cache-aside.decorator';
 import { RedisService } from '../../../shared/infrastructure/redis/redis.service';
+import {
+  EVENT_PUBLISHER,
+  type IEventPublisher,
+} from '../../../shared/application/event-bus/event-publisher.interface';
+import { VirtualExperienceChangedEvent } from '../domain/events/virtual-experience.events';
 import { ProjectQueryService } from '../../project/application/project-query.service';
 import {
   VIRTUAL_EXPERIENCE_REPOSITORY,
@@ -30,6 +35,8 @@ export class VirtualExperienceService {
     // never its repository or the project schema (Section 30 domain dependency rules).
     private readonly projectQueryService: ProjectQueryService,
     private readonly redisService: RedisService,
+    @Inject(EVENT_PUBLISHER)
+    private readonly eventPublisher: IEventPublisher,
   ) {}
 
   @Cacheable({
@@ -57,7 +64,7 @@ export class VirtualExperienceService {
   ): Promise<VirtualExperienceResponseDto> {
     await this.assertProjectExists(dto.projectId);
     const entity = await this.repository.create(dto);
-    await this.invalidateCache();
+    await this.onContentChanged();
     return VirtualExperienceResponseDto.fromEntity(entity);
   }
 
@@ -68,14 +75,14 @@ export class VirtualExperienceService {
     await this.assertExists(id);
     await this.assertProjectExists(dto.projectId);
     const entity = await this.repository.update(id, dto);
-    await this.invalidateCache();
+    await this.onContentChanged();
     return VirtualExperienceResponseDto.fromEntity(entity);
   }
 
   async delete(id: string): Promise<void> {
     await this.assertExists(id);
     await this.repository.delete(id);
-    await this.invalidateCache();
+    await this.onContentChanged();
   }
 
   private async assertExists(id: string): Promise<void> {
@@ -96,7 +103,13 @@ export class VirtualExperienceService {
       throw new ConflictException(`Project ${projectId} does not exist`);
   }
 
-  private async invalidateCache(): Promise<void> {
+  /**
+   * Single seam for every mutation: drop the read cache, then announce the
+   * change so leaf consumers (frontend ISR revalidation) can react. The publish
+   * is fire-and-forget — a consumer being down must never fail an edit.
+   */
+  private async onContentChanged(): Promise<void> {
     await this.redisService.delByPrefix(CACHE_PREFIX);
+    void this.eventPublisher.publish(new VirtualExperienceChangedEvent());
   }
 }

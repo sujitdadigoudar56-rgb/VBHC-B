@@ -2,6 +2,11 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Cacheable } from '../../../../shared/infrastructure/redis/cache-aside.decorator';
 import { RedisService } from '../../../../shared/infrastructure/redis/redis.service';
 import {
+  EVENT_PUBLISHER,
+  type IEventPublisher,
+} from '../../../../shared/application/event-bus/event-publisher.interface';
+import { TeamMemberChangedEvent } from '../domain/events/team-member.events';
+import {
   TEAM_MEMBER_REPOSITORY,
   type ITeamMemberRepository,
   type TeamMemberFilter,
@@ -19,6 +24,8 @@ export class TeamMemberService {
     @Inject(TEAM_MEMBER_REPOSITORY)
     private readonly repository: ITeamMemberRepository,
     private readonly redisService: RedisService,
+    @Inject(EVENT_PUBLISHER)
+    private readonly eventPublisher: IEventPublisher,
   ) {}
 
   @Cacheable({ keyPrefix: CACHE_PREFIX, ttlSeconds: CACHE_TTL_SECONDS })
@@ -29,7 +36,7 @@ export class TeamMemberService {
 
   async create(dto: CreateTeamMemberDto): Promise<TeamMemberResponseDto> {
     const member = await this.repository.create(dto);
-    await this.invalidateCache();
+    await this.onContentChanged();
     return TeamMemberResponseDto.fromEntity(member);
   }
 
@@ -39,19 +46,19 @@ export class TeamMemberService {
   ): Promise<TeamMemberResponseDto> {
     await this.assertExists(id);
     const member = await this.repository.update(id, dto);
-    await this.invalidateCache();
+    await this.onContentChanged();
     return TeamMemberResponseDto.fromEntity(member);
   }
 
   async delete(id: string): Promise<void> {
     await this.assertExists(id);
     await this.repository.delete(id);
-    await this.invalidateCache();
+    await this.onContentChanged();
   }
 
   async reorder(orderedIds: string[]): Promise<void> {
     await this.repository.reorder(orderedIds);
-    await this.invalidateCache();
+    await this.onContentChanged();
   }
 
   private async assertExists(id: string): Promise<void> {
@@ -59,7 +66,13 @@ export class TeamMemberService {
     if (!existing) throw new NotFoundException(`Team member ${id} not found`);
   }
 
-  private async invalidateCache(): Promise<void> {
+  /**
+   * Single seam for every mutation: drop the read cache, then announce the
+   * change so leaf consumers (frontend ISR revalidation) can react. The publish
+   * is fire-and-forget — a consumer being down must never fail an edit.
+   */
+  private async onContentChanged(): Promise<void> {
     await this.redisService.delByPrefix(CACHE_PREFIX);
+    void this.eventPublisher.publish(new TeamMemberChangedEvent());
   }
 }

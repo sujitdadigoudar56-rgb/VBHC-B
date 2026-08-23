@@ -1,5 +1,9 @@
 import { DomainEvent } from '../../../../../shared/domain/domain-event';
 
+export const PRESS_RELEASE_EVENTS = {
+  PUBLISHED: 'content.press-release.published',
+} as const;
+
 export interface PressReleasePublishedPayload {
   pressReleaseId: string;
   slug: string;
@@ -7,6 +11,6 @@ export interface PressReleasePublishedPayload {
 
 export class PressReleasePublishedEvent extends DomainEvent<PressReleasePublishedPayload> {
   constructor(payload: PressReleasePublishedPayload, correlationId?: string) {
-    super('content.press-release.published', payload, correlationId);
+    super(PRESS_RELEASE_EVENTS.PUBLISHED, payload, correlationId);
   }
 }
