@@ -16,7 +16,8 @@ export type RevalidatableEntity =
   | 'FinancialReport'
   | 'ShareInfo'
   | 'VirtualExperience'
-  | 'Project';
+  | 'Project'
+  | 'SiteContentBlock';
 
 export interface ISiteRevalidator {
   /**

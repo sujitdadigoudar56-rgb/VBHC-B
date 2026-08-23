@@ -159,6 +159,39 @@ model TeamMember {
   @@schema("content")
 }
 
+/// Ordered, editable copy blocks for the fixed marketing sections of the site —
+/// NRI benefits and process steps, trust badges, contact cards, investor
+/// highlights and so on (Figma nodes 1:1481, 1:576, 1:2026, ...).
+///
+/// One table rather than one per section: every one of these is the same shape
+/// on screen — an ordered list of {icon/image, title, description, optional
+/// link} — and modelling seven near-identical tables would buy type safety the
+/// UI never actually uses while making "add a section" a migration.
+/// sectionKey namespaces them by page, e.g. "nri.benefits", "about.contact-cards".
+model SiteContentBlock {
+  id           String   @id @default(uuid())
+  /// "<page>.<section>", e.g. "nri.benefits". Queried as a whole section.
+  sectionKey   String   @map("section_key")
+  displayOrder Int      @default(0) @map("display_order")
+  /// Doubles as the label for label/value rows (investor contact details).
+  title        String?
+  /// Doubles as the value/caption for label/value and image/caption rows.
+  description  String?
+  iconUrl      String?  @map("icon_url")
+  imageUrl     String?  @map("image_url")
+  /// Call-to-action label + target, where the section has one.
+  linkLabel    String?  @map("link_label")
+  linkUrl      String?  @map("link_url")
+  isPublished  Boolean  @default(true) @map("is_published")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([sectionKey, displayOrder])
+  @@index([isPublished])
+  @@map("site_content_blocks")
+  @@schema("content")
+}
+
 model CompanyStat {
   id           String  @id @default(uuid())
   label        String

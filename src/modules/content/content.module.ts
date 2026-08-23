@@ -32,6 +32,14 @@ import {
   AdminTestimonialsController,
 } from './testimonials/api/testimonials.controller';
 
+import { SITE_CONTENT_REPOSITORY } from './site-content/domain/site-content-repository.interface';
+import { PrismaSiteContentRepository } from './site-content/infrastructure/prisma-site-content.repository';
+import { SiteContentService } from './site-content/application/site-content.service';
+import {
+  SiteContentController,
+  AdminSiteContentController,
+} from './site-content/api/site-content.controller';
+
 /**
  * Content bounded context. Imports ProjectModule solely for its exported
  * ProjectQueryService, which Testimonials uses to validate its unenforced
@@ -50,6 +58,8 @@ import {
     AdminLatestUpdatesController,
     TestimonialsController,
     AdminTestimonialsController,
+    SiteContentController,
+    AdminSiteContentController,
   ],
   providers: [
     { provide: COMPANY_STAT_REPOSITORY, useClass: PrismaCompanyStatRepository },
@@ -68,6 +78,8 @@ import {
     LatestUpdateService,
     { provide: TESTIMONIAL_REPOSITORY, useClass: PrismaTestimonialRepository },
     TestimonialService,
+    { provide: SITE_CONTENT_REPOSITORY, useClass: PrismaSiteContentRepository },
+    SiteContentService,
   ],
 })
 export class ContentModule {}

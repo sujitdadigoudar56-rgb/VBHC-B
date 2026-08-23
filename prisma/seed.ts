@@ -9,10 +9,14 @@ import { UserRole } from '../generated/prisma/enums';
 const BCRYPT_SALT_ROUNDS = 12;
 
 async function main() {
-  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL as string });
+  const adapter = new PrismaPg({
+    connectionString: process.env.DATABASE_URL as string,
+  });
   const prisma = new PrismaClient({ adapter });
 
-  const email = (process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@vbhc.com').toLowerCase();
+  const email = (
+    process.env.SEED_SUPER_ADMIN_EMAIL ?? 'admin@vbhc.com'
+  ).toLowerCase();
   const password = process.env.SEED_SUPER_ADMIN_PASSWORD;
 
   if (!password) {
@@ -22,7 +26,10 @@ async function main() {
     );
   }
 
-  const passwordHash = await bcrypt.hash(password ?? 'ChangeMe123!', BCRYPT_SALT_ROUNDS);
+  const passwordHash = await bcrypt.hash(
+    password ?? 'ChangeMe123!',
+    BCRYPT_SALT_ROUNDS,
+  );
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
@@ -48,6 +55,7 @@ async function main() {
   await seedTestimonials(prisma);
   await seedFinancialReports(prisma);
   await seedShareInfo(prisma);
+  await seedSiteContent(prisma);
 
   await prisma.$disconnect();
 }
@@ -58,7 +66,9 @@ async function main() {
 async function seedTestimonials(prisma: PrismaClient) {
   const existingCount = await prisma.testimonial.count();
   if (existingCount > 0) {
-    console.log(`[seed] ${existingCount} testimonial(s) already exist — skipping.`);
+    console.log(
+      `[seed] ${existingCount} testimonial(s) already exist — skipping.`,
+    );
     return;
   }
 
@@ -110,7 +120,9 @@ async function seedTestimonials(prisma: PrismaClient) {
 async function seedVirtualExperiences(prisma: PrismaClient) {
   const existingCount = await prisma.virtualExperience.count();
   if (existingCount > 0) {
-    console.log(`[seed] ${existingCount} virtual experience(s) already exist — skipping.`);
+    console.log(
+      `[seed] ${existingCount} virtual experience(s) already exist — skipping.`,
+    );
     return;
   }
 
@@ -156,9 +168,21 @@ async function seedProjects(prisma: PrismaClient) {
   }
 
   const propertyTypeSeeds = [
-    { name: 'Apartments', slug: 'apartments', description: 'Multi-storey apartment residences.' },
-    { name: 'Villas', slug: 'villas', description: 'Independent and row-house villas.' },
-    { name: 'Plotted Estates', slug: 'plotted-estates', description: 'Serviced plotted developments.' },
+    {
+      name: 'Apartments',
+      slug: 'apartments',
+      description: 'Multi-storey apartment residences.',
+    },
+    {
+      name: 'Villas',
+      slug: 'villas',
+      description: 'Independent and row-house villas.',
+    },
+    {
+      name: 'Plotted Estates',
+      slug: 'plotted-estates',
+      description: 'Serviced plotted developments.',
+    },
   ];
   await prisma.propertyType.createMany({ data: propertyTypeSeeds });
   const propertyTypes = await prisma.propertyType.findMany();
@@ -172,30 +196,45 @@ async function seedProjects(prisma: PrismaClient) {
     // Completed (Past Portfolio)
     {
       project: {
-        name: 'VBHC Palmhaven', slug: 'vbhc-palmhaven',
-        location: 'Off Mysore Road, Bangalore', city: 'Bangalore',
-        status: 'COMPLETED', unitsCompleted: 420, totalUnits: 420,
-        deliveryDate: new Date('2021-12-01'), heroImageUrl: '/images/project-palmhaven.png',
+        name: 'VBHC Palmhaven',
+        slug: 'vbhc-palmhaven',
+        location: 'Off Mysore Road, Bangalore',
+        city: 'Bangalore',
+        status: 'COMPLETED',
+        unitsCompleted: 420,
+        totalUnits: 420,
+        deliveryDate: new Date('2021-12-01'),
+        heroImageUrl: '/images/project-palmhaven.png',
         isPublished: true,
       },
       links: [{ slug: 'apartments', bhkConfig: '2 & 3 BHK Apartments' }],
     },
     {
       project: {
-        name: 'VBHC Ridgeview', slug: 'vbhc-ridgeview',
-        location: 'Chandapura, Bangalore', city: 'Bangalore',
-        status: 'COMPLETED', unitsCompleted: 290, totalUnits: 290,
-        deliveryDate: new Date('2022-12-01'), heroImageUrl: '/images/project-ridgeview.png',
+        name: 'VBHC Ridgeview',
+        slug: 'vbhc-ridgeview',
+        location: 'Chandapura, Bangalore',
+        city: 'Bangalore',
+        status: 'COMPLETED',
+        unitsCompleted: 290,
+        totalUnits: 290,
+        deliveryDate: new Date('2022-12-01'),
+        heroImageUrl: '/images/project-ridgeview.png',
         isPublished: true,
       },
       links: [{ slug: 'apartments', bhkConfig: '2 & 3 BHK Apartments' }],
     },
     {
       project: {
-        name: 'VBHC Green Meadows', slug: 'vbhc-green-meadows',
-        location: 'Electronic City, Bangalore', city: 'Bangalore',
-        status: 'COMPLETED', unitsCompleted: 150, totalUnits: 150,
-        deliveryDate: new Date('2023-12-01'), heroImageUrl: '/images/project-green-meadows.png',
+        name: 'VBHC Green Meadows',
+        slug: 'vbhc-green-meadows',
+        location: 'Electronic City, Bangalore',
+        city: 'Bangalore',
+        status: 'COMPLETED',
+        unitsCompleted: 150,
+        totalUnits: 150,
+        deliveryDate: new Date('2023-12-01'),
+        heroImageUrl: '/images/project-green-meadows.png',
         isPublished: true,
       },
       links: [{ slug: 'villas', bhkConfig: '3 & 4 BHK Villas' }],
@@ -203,65 +242,107 @@ async function seedProjects(prisma: PrismaClient) {
     // Ongoing (Present Portfolio)
     {
       project: {
-        name: 'VBHC Serene Terraces', slug: 'vbhc-serene-terraces',
-        location: 'Whitefield, Bangalore', city: 'Bangalore',
-        status: 'ONGOING', totalUnits: 360,
+        name: 'VBHC Serene Terraces',
+        slug: 'vbhc-serene-terraces',
+        location: 'Whitefield, Bangalore',
+        city: 'Bangalore',
+        status: 'ONGOING',
+        totalUnits: 360,
         expectedCompletion: new Date('2026-06-01'),
-        heroImageUrl: '/images/project-serene-terraces.png', isPublished: true,
+        heroImageUrl: '/images/project-serene-terraces.png',
+        isPublished: true,
       },
-      links: [{ slug: 'apartments', bhkConfig: '2 & 3 BHK Apartments', priceRange: '₹62L - ₹95L' }],
+      links: [
+        {
+          slug: 'apartments',
+          bhkConfig: '2 & 3 BHK Apartments',
+          priceRange: '₹62L - ₹95L',
+        },
+      ],
     },
     {
       project: {
-        name: 'VBHC Spring Orchards', slug: 'vbhc-spring-orchards',
-        location: 'Electronic City Phase II, Bangalore', city: 'Bangalore',
-        status: 'ONGOING', totalUnits: 480,
+        name: 'VBHC Spring Orchards',
+        slug: 'vbhc-spring-orchards',
+        location: 'Electronic City Phase II, Bangalore',
+        city: 'Bangalore',
+        status: 'ONGOING',
+        totalUnits: 480,
         expectedCompletion: new Date('2026-11-01'),
-        heroImageUrl: '/images/project-spring-orchards.png', isPublished: true,
+        heroImageUrl: '/images/project-spring-orchards.png',
+        isPublished: true,
       },
-      links: [{ slug: 'apartments', bhkConfig: 'Smart Studios & 2 BHK', priceRange: '₹38L - ₹72L' }],
+      links: [
+        {
+          slug: 'apartments',
+          bhkConfig: 'Smart Studios & 2 BHK',
+          priceRange: '₹38L - ₹72L',
+        },
+      ],
     },
     {
       project: {
-        name: 'VBHC Oakwood Estates', slug: 'vbhc-oakwood-estates',
-        location: 'North Bangalore Corridor', city: 'Bangalore',
-        status: 'ONGOING', totalUnits: 120,
+        name: 'VBHC Oakwood Estates',
+        slug: 'vbhc-oakwood-estates',
+        location: 'North Bangalore Corridor',
+        city: 'Bangalore',
+        status: 'ONGOING',
+        totalUnits: 120,
         expectedCompletion: new Date('2027-06-01'),
-        heroImageUrl: '/images/project-oakwood-estates.png', isPublished: true,
+        heroImageUrl: '/images/project-oakwood-estates.png',
+        isPublished: true,
       },
-      links: [{ slug: 'villas', bhkConfig: 'Exclusive Row Houses', priceRange: '₹1.4Cr - ₹2.1Cr' }],
+      links: [
+        {
+          slug: 'villas',
+          bhkConfig: 'Exclusive Row Houses',
+          priceRange: '₹1.4Cr - ₹2.1Cr',
+        },
+      ],
     },
     // Upcoming (Future Portfolio)
     {
       project: {
-        name: 'VBHC Horizon Heights', slug: 'vbhc-horizon-heights',
-        location: 'Srinivaspura, Bangalore', city: 'Bangalore',
+        name: 'VBHC Horizon Heights',
+        slug: 'vbhc-horizon-heights',
+        location: 'Srinivaspura, Bangalore',
+        city: 'Bangalore',
         description:
           'A visionary sky-apartment residential development conceptualized for high-density, smart urban planning and exceptional shared parks.',
-        status: 'UPCOMING', expectedCompletion: new Date('2026-07-01'),
-        heroImageUrl: '/images/project-horizon-heights.png', isPublished: true,
+        status: 'UPCOMING',
+        expectedCompletion: new Date('2026-07-01'),
+        heroImageUrl: '/images/project-horizon-heights.png',
+        isPublished: true,
       },
       links: [{ slug: 'apartments' }],
     },
     {
       project: {
-        name: 'VBHC Pine Meadows', slug: 'vbhc-pine-meadows',
-        location: 'Devanahalli, Bangalore', city: 'Bangalore',
+        name: 'VBHC Pine Meadows',
+        slug: 'vbhc-pine-meadows',
+        location: 'Devanahalli, Bangalore',
+        city: 'Bangalore',
         description:
           'An expansive plotted estate project introducing advanced sustainable community water grids and eco-friendly landscaping.',
-        status: 'UPCOMING', expectedCompletion: new Date('2026-10-01'),
-        heroImageUrl: '/images/project-pine-meadows.png', isPublished: true,
+        status: 'UPCOMING',
+        expectedCompletion: new Date('2026-10-01'),
+        heroImageUrl: '/images/project-pine-meadows.png',
+        isPublished: true,
       },
       links: [{ slug: 'plotted-estates' }],
     },
     {
       project: {
-        name: 'VBHC Crestview Manor', slug: 'vbhc-crestview-manor',
-        location: 'Sarjapur Road, Bangalore', city: 'Bangalore',
+        name: 'VBHC Crestview Manor',
+        slug: 'vbhc-crestview-manor',
+        location: 'Sarjapur Road, Bangalore',
+        city: 'Bangalore',
         description:
           'A collection of contemporary low-rise homes integrating green rooftop design and advanced building thermal efficiency.',
-        status: 'UPCOMING', expectedCompletion: new Date('2027-01-01'),
-        heroImageUrl: '/images/project-crestview-manor.png', isPublished: true,
+        status: 'UPCOMING',
+        expectedCompletion: new Date('2027-01-01'),
+        heroImageUrl: '/images/project-crestview-manor.png',
+        isPublished: true,
       },
       links: [{ slug: 'villas' }],
     },
@@ -282,14 +363,18 @@ async function seedProjects(prisma: PrismaClient) {
       });
     }
   }
-  console.log(`[seed] Created ${projectSeeds.length} projects with property-type links.`);
+  console.log(
+    `[seed] Created ${projectSeeds.length} projects with property-type links.`,
+  );
 }
 
 // Matches the press cards in Figma node 1:719 (Homes page, Press-Releases-Row).
 async function seedPressReleases(prisma: PrismaClient) {
   const existingCount = await prisma.pressRelease.count();
   if (existingCount > 0) {
-    console.log(`[seed] ${existingCount} press release(s) already exist — skipping.`);
+    console.log(
+      `[seed] ${existingCount} press release(s) already exist — skipping.`,
+    );
     return;
   }
 
@@ -341,7 +426,9 @@ async function seedPressReleases(prisma: PrismaClient) {
 async function seedLatestUpdates(prisma: PrismaClient) {
   const existingCount = await prisma.latestUpdate.count();
   if (existingCount > 0) {
-    console.log(`[seed] ${existingCount} latest update(s) already exist — skipping.`);
+    console.log(
+      `[seed] ${existingCount} latest update(s) already exist — skipping.`,
+    );
     return;
   }
 
@@ -349,7 +436,8 @@ async function seedLatestUpdates(prisma: PrismaClient) {
     {
       title: 'Construction Milestone Met: Electronic City Phase III Ready',
       slug: 'electronic-city-phase-iii-ready',
-      content: 'Structural completion achieved ahead of the published delivery schedule.',
+      content:
+        'Structural completion achieved ahead of the published delivery schedule.',
       imageUrl: '/images/update-1.png',
       category: 'Construction',
       publishedDate: new Date('2025-10-18'),
@@ -357,7 +445,8 @@ async function seedLatestUpdates(prisma: PrismaClient) {
     {
       title: 'Sustainability Review: Smart Water Systems Installed',
       slug: 'smart-water-systems-installed',
-      content: 'Rainwater harvesting and greywater recycling now live across active sites.',
+      content:
+        'Rainwater harvesting and greywater recycling now live across active sites.',
       imageUrl: '/images/update-2.png',
       category: 'Sustainability',
       publishedDate: new Date('2025-09-30'),
@@ -365,7 +454,8 @@ async function seedLatestUpdates(prisma: PrismaClient) {
     {
       title: 'Annual Homeowners Conclave Details Published Online',
       slug: 'annual-homeowners-conclave-details',
-      content: 'Registration and agenda for the yearly residents conclave are now available.',
+      content:
+        'Registration and agenda for the yearly residents conclave are now available.',
       imageUrl: '/images/update-3.png',
       category: 'Community',
       publishedDate: new Date('2025-07-15'),
@@ -373,7 +463,8 @@ async function seedLatestUpdates(prisma: PrismaClient) {
     {
       title: 'Community Infrastructure Development in North Bangalore',
       slug: 'community-infrastructure-north-bangalore',
-      content: 'Shared amenities and connectivity works progressing across the northern corridor.',
+      content:
+        'Shared amenities and connectivity works progressing across the northern corridor.',
       imageUrl: '/images/update-4.png',
       category: 'Community',
       publishedDate: new Date('2025-06-02'),
@@ -448,7 +539,9 @@ async function seedTeamMembers(prisma: PrismaClient) {
   );
 
   if (missing.length === 0) {
-    console.log(`[seed] All ${members.length} team members already exist — skipping.`);
+    console.log(
+      `[seed] All ${members.length} team members already exist — skipping.`,
+    );
     return;
   }
 
@@ -462,7 +555,9 @@ async function seedTeamMembers(prisma: PrismaClient) {
 async function seedFinancialReports(prisma: PrismaClient) {
   const existingCount = await prisma.financialReport.count();
   if (existingCount > 0) {
-    console.log(`[seed] ${existingCount} financial report(s) already exist — skipping.`);
+    console.log(
+      `[seed] ${existingCount} financial report(s) already exist — skipping.`,
+    );
     return;
   }
 
@@ -544,12 +639,18 @@ async function seedShareInfo(prisma: PrismaClient) {
 async function seedCompanyStats(prisma: PrismaClient) {
   const existingCount = await prisma.companyStat.count();
   if (existingCount > 0) {
-    console.log(`[seed] ${existingCount} company stat(s) already exist — skipping.`);
+    console.log(
+      `[seed] ${existingCount} company stat(s) already exist — skipping.`,
+    );
     return;
   }
 
   const stats: Array<{ label: string; value: string; displayOrder: number }> = [
-    { label: 'Years of Construction Excellence', value: '15+', displayOrder: 0 },
+    {
+      label: 'Years of Construction Excellence',
+      value: '15+',
+      displayOrder: 0,
+    },
     { label: 'Homes Successfully Delivered', value: '7,500+', displayOrder: 1 },
     { label: 'Major Real Estate Projects', value: '15+', displayOrder: 2 },
     { label: 'Metro Cities Nationwide', value: '4', displayOrder: 3 },
@@ -558,6 +659,237 @@ async function seedCompanyStats(prisma: PrismaClient) {
 
   await prisma.companyStat.createMany({ data: stats });
   console.log(`[seed] Created ${stats.length} company stats.`);
+}
+
+/**
+ * The fixed marketing copy that used to be hardcoded in the frontend
+ * components. Seeded here so a fresh database renders the Figma design exactly,
+ * while content ops can edit any of it without a deploy.
+ */
+async function seedSiteContent(prisma: PrismaClient) {
+  const existingCount = await prisma.siteContentBlock.count();
+  if (existingCount > 0) {
+    console.log(
+      `[seed] ${existingCount} site content block(s) already exist - skipping.`,
+    );
+    return;
+  }
+
+  type BlockSeed = Omit<
+    Prisma.SiteContentBlockCreateManyInput,
+    'sectionKey' | 'displayOrder'
+  >;
+
+  const sections: Record<string, BlockSeed[]> = {
+    // NRI Corner (Figma node 1:1755)
+    'nri.benefits': [
+      {
+        title: 'RERA Compliant Projects',
+        description:
+          'Every housing community is strictly registered and delivered in absolute alignment with RERA standards for full regulatory confidence.',
+      },
+      {
+        title: 'End-to-End NRI Support',
+        description:
+          'From virtual tours and regular construction milestones to legal workflows, our dedicated NRI desk handles everything seamlessly.',
+      },
+      {
+        title: 'Transparent Pricing',
+        description:
+          'No hidden charges, honest quotes, and clear payment milestones mapped out precisely from day one of your property cycle.',
+      },
+      {
+        title: 'Power of Attorney Assistance',
+        description:
+          'Secure digital management and processing of legally vetted Power of Attorney frameworks to execute your transaction hassle-free.',
+      },
+    ],
+    'nri.process-steps': [
+      {
+        title: 'Initial Consultation',
+        description:
+          'Connect with our specialist NRI desk to align on your investment goals.',
+      },
+      {
+        title: 'Property Selection',
+        description:
+          'Choose from our curated portfolio of legally cleared properties.',
+      },
+      {
+        title: 'Documentation',
+        description:
+          'Hassle-free paperwork, digitised approvals, and simple POA processing.',
+      },
+      {
+        title: 'Payment',
+        description:
+          'Flexible, structured payment plans with direct global forex guidance.',
+      },
+      {
+        title: 'Handover',
+        description:
+          'Seamless virtual possession, document delivery, and property management.',
+      },
+    ],
+    'nri.countries': [
+      { title: 'United Arab Emirates' },
+      { title: 'United States' },
+      { title: 'United Kingdom' },
+      { title: 'Singapore' },
+      { title: 'Australia' },
+      { title: 'Canada' },
+      { title: 'Qatar' },
+      { title: 'Saudi Arabia' },
+      { title: 'Other' },
+    ],
+    'nri.contact-times': [
+      { title: 'Morning (Local Time)' },
+      { title: 'Afternoon (Local Time)' },
+      { title: 'Evening (Local Time)' },
+    ],
+    // Private Consultation - Trust-Validation-Row (Figma node 1:1481)
+    'private-consultation.trust-badges': [
+      {
+        iconUrl: '/icons/check-circle.svg',
+        title: 'RERA Registered',
+        description: 'Completely verified compliant plans',
+      },
+      {
+        iconUrl: '/icons/award.svg',
+        title: 'ISO 9001 Certified',
+        description: 'Standardized quality workflows',
+      },
+      {
+        iconUrl: '/icons/shield-check.svg',
+        title: '15+ Years of Trust',
+        description: 'Enduring structures across India',
+      },
+    ],
+    // About Us - Contact-Strip-Section (Figma node 1:576)
+    'about.contact-cards': [
+      {
+        iconUrl: '/icons/building-2.svg',
+        title: 'Business Enquiry',
+        description:
+          'Seeking investment opportunities, institutional partnerships, or corporate bulk assets? Reach our executive desk.',
+        linkLabel: 'Connect With Desk',
+        linkUrl: '/private-consultation',
+      },
+      {
+        iconUrl: '/icons/phone.svg',
+        title: 'Customer Support',
+        description:
+          'Existing homeowners seeking assistance regarding documentation, possession timelines, or home care.',
+        linkLabel: 'Open Support Desk',
+        linkUrl: '/private-consultation',
+      },
+      {
+        iconUrl: '/icons/megaphone.svg',
+        title: 'Media & Careers',
+        description:
+          'Explore open positions within our engineering and corporate teams, or direct public relations inquiries.',
+        linkLabel: 'View Opportunities',
+        linkUrl: '/private-consultation',
+      },
+    ],
+    // Investors (Figma node 1:2026)
+    'investors.highlights': [
+      {
+        title: 'Strong Track Record',
+        description:
+          '15+ years of consistent execution. Over 7,500 homes successfully delivered on-schedule nationwide with verified customer delight indices.',
+        imageUrl: '/images/investor-highlight-track-record.png',
+      },
+      {
+        title: 'Asset-Light Model',
+        description:
+          'Efficient capital utilisation through structured Joint Venture partnerships, securing optimal land access without balance sheet weight.',
+        imageUrl: '/images/investor-highlight-asset-light.png',
+      },
+      {
+        title: 'Growing Demand',
+        description:
+          'Our core portfolio addresses the fastest growing segment of Indian real estate: high-integrity affordable and mid-segment housing.',
+        imageUrl: '/images/investor-highlight-growing-demand.png',
+      },
+    ],
+    'investors.contact-details': [
+      {
+        title: 'Compliance Officer',
+        description: 'Company Secretary & Compliance Officer',
+      },
+      {
+        title: 'Email & Phone Desk',
+        description: 'ir@vbhc.com \u00b7 +91 80 4567 8901',
+      },
+      {
+        title: 'Registered Office',
+        description:
+          'VBHC Value Homes Private Limited, 123 Harmony Heights, Phase 1, Road 4, Bengaluru, KA 560001',
+      },
+    ],
+    // Homes - Social-Media-Section (Figma node 1:802)
+    'homes.social-posts': [
+      {
+        imageUrl: '/images/social-1.png',
+        description:
+          'A vibrant playground structure at our integrated township, designed for safe family play.',
+      },
+      {
+        imageUrl: '/images/social-2.png',
+        description:
+          'High-integrity concrete testing in our structural laboratory. Absolute transparency at every phase.',
+      },
+      {
+        imageUrl: '/images/social-3.png',
+        description:
+          'Lush green walking track framing our upcoming plotted estate development project.',
+      },
+      {
+        imageUrl: '/images/social-4.png',
+        description:
+          'A warm, sunlit living room display showing our clean architectural floor plan execution.',
+      },
+    ],
+    'homes.social-platforms': [
+      {
+        title: 'Instagram',
+        iconUrl: '/icons/platform-instagram.svg',
+        linkUrl: '#',
+      },
+      {
+        title: 'Facebook',
+        iconUrl: '/icons/platform-facebook.svg',
+        linkUrl: '#',
+      },
+      {
+        title: 'LinkedIn',
+        iconUrl: '/icons/platform-linkedin.svg',
+        linkUrl: '#',
+      },
+      {
+        title: 'Twitter',
+        iconUrl: '/icons/platform-twitter.svg',
+        linkUrl: '#',
+      },
+      {
+        title: 'Newsroom',
+        iconUrl: '/icons/platform-megaphone.svg',
+        linkUrl: '#',
+      },
+    ],
+  };
+
+  const data: Prisma.SiteContentBlockCreateManyInput[] = Object.entries(
+    sections,
+  ).flatMap(([sectionKey, items]) =>
+    items.map((item, index) => ({ ...item, sectionKey, displayOrder: index })),
+  );
+
+  await prisma.siteContentBlock.createMany({ data });
+  console.log(
+    `[seed] Created ${data.length} site content blocks across ${Object.keys(sections).length} sections.`,
+  );
 }
 
 main().catch((error: unknown) => {

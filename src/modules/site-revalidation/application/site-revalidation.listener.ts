@@ -2,6 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import type { DomainEvent } from '../../../shared/domain/domain-event';
 import {
+  SITE_CONTENT_EVENTS,
+  type SiteContentChangedPayload,
+} from '../../content/site-content/domain/events/site-content.events';
+import {
   COMPANY_STAT_EVENTS,
   type CompanyStatChangedPayload,
 } from '../../content/company-stats/domain/events/company-stat.events';
@@ -112,6 +116,18 @@ export class SiteRevalidationListener {
     event: DomainEvent<ShareInfoUpdatedPayload>,
   ): Promise<void> {
     return this.revalidator.revalidate('ShareInfo', {
+      correlationId: event.correlationId,
+    });
+  }
+
+  @OnEvent(SITE_CONTENT_EVENTS.CHANGED)
+  handleSiteContentChanged(
+    event: DomainEvent<SiteContentChangedPayload>,
+  ): Promise<void> {
+    // Section keys are namespaced by page, so the frontend can narrow the
+    // revalidation to the one page that owns the section.
+    return this.revalidator.revalidate('SiteContentBlock', {
+      slug: event.payload.sectionKey,
       correlationId: event.correlationId,
     });
   }
