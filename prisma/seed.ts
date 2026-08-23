@@ -45,8 +45,63 @@ async function main() {
   await seedLatestUpdates(prisma);
   await seedProjects(prisma);
   await seedVirtualExperiences(prisma);
+  await seedTestimonials(prisma);
 
   await prisma.$disconnect();
+}
+
+// Matches the testimonial card in Figma node 1:1896 (NRI Corner). Also flags a
+// few projects as NRI-popular so the "Projects Popular with NRI Buyers"
+// carousel on that page has real data behind it.
+async function seedTestimonials(prisma: PrismaClient) {
+  const existingCount = await prisma.testimonial.count();
+  if (existingCount > 0) {
+    console.log(`[seed] ${existingCount} testimonial(s) already exist — skipping.`);
+    return;
+  }
+
+  await prisma.testimonial.createMany({
+    data: [
+      {
+        clientName: 'Rajesh Kumar',
+        clientLocation: 'Based in Dubai, UAE · Owner since 2021',
+        quote:
+          "Investing in VBHC from Dubai was completely painless. Their team managed the legal paperwork, guided me through the POA process, and provided transparent milestone reports. I've received timely handovers and solid rent appreciation.",
+        rating: 5,
+        isNriTestimonial: true,
+        isFeatured: true,
+      },
+      {
+        clientName: 'Meera Iyer',
+        clientLocation: 'Based in Singapore · Owner since 2022',
+        quote:
+          'Virtual walkthroughs and monthly construction updates meant I never felt out of the loop despite being nine hours away. Possession happened exactly on the promised date.',
+        rating: 5,
+        isNriTestimonial: true,
+      },
+      {
+        clientName: 'Arun Menon',
+        clientLocation: 'Based in London, UK · Owner since 2023',
+        quote:
+          'The NRI desk handled forex guidance and documentation end to end. Pricing was exactly what was quoted on day one — no surprises at any milestone.',
+        rating: 5,
+        isNriTestimonial: true,
+      },
+    ],
+  });
+  console.log('[seed] Created 3 NRI testimonials.');
+
+  const nriPopularSlugs = [
+    'vbhc-serene-terraces',
+    'vbhc-spring-orchards',
+    'vbhc-oakwood-estates',
+    'vbhc-palmhaven',
+  ];
+  const { count } = await prisma.project.updateMany({
+    where: { slug: { in: nriPopularSlugs } },
+    data: { isNriPopular: true },
+  });
+  console.log(`[seed] Flagged ${count} projects as NRI-popular.`);
 }
 
 // Matches the category cards in Figma node 1:1277 (Experience page carousel).

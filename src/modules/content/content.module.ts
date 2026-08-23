@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ProjectModule } from '../project/project.module';
 import { COMPANY_STAT_REPOSITORY } from './company-stats/domain/company-stat-repository.interface';
 import { PrismaCompanyStatRepository } from './company-stats/infrastructure/prisma-company-stat.repository';
 import { CompanyStatService } from './company-stats/application/company-stat.service';
@@ -23,9 +24,21 @@ import { LatestUpdateService } from './latest-updates/application/latest-update.
 import { LatestUpdatesController } from './latest-updates/api/latest-updates.controller';
 import { AdminLatestUpdatesController } from './latest-updates/api/admin-latest-updates.controller';
 
-// Testimonials joins this module as its own sub-feature (same shape as the
-// others) when the NRI Corner page that needs it is built.
+import { TESTIMONIAL_REPOSITORY } from './testimonials/domain/testimonial-repository.interface';
+import { PrismaTestimonialRepository } from './testimonials/infrastructure/prisma-testimonial.repository';
+import { TestimonialService } from './testimonials/application/testimonial.service';
+import {
+  TestimonialsController,
+  AdminTestimonialsController,
+} from './testimonials/api/testimonials.controller';
+
+/**
+ * Content bounded context. Imports ProjectModule solely for its exported
+ * ProjectQueryService, which Testimonials uses to validate its unenforced
+ * projectId column at write time (Section 30).
+ */
 @Module({
+  imports: [ProjectModule],
   controllers: [
     CompanyStatsController,
     AdminCompanyStatsController,
@@ -35,6 +48,8 @@ import { AdminLatestUpdatesController } from './latest-updates/api/admin-latest-
     AdminPressReleasesController,
     LatestUpdatesController,
     AdminLatestUpdatesController,
+    TestimonialsController,
+    AdminTestimonialsController,
   ],
   providers: [
     { provide: COMPANY_STAT_REPOSITORY, useClass: PrismaCompanyStatRepository },
@@ -51,6 +66,8 @@ import { AdminLatestUpdatesController } from './latest-updates/api/admin-latest-
       useClass: PrismaLatestUpdateRepository,
     },
     LatestUpdateService,
+    { provide: TESTIMONIAL_REPOSITORY, useClass: PrismaTestimonialRepository },
+    TestimonialService,
   ],
 })
 export class ContentModule {}
