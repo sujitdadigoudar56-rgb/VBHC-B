@@ -1,7 +1,14 @@
 # Local development infrastructure for VBHC-B.
-# Only Postgres + Redis are stood up in this phase (Step 1 of the build sequence).
-# LocalStack (S3/SQS), Mailhog, the api/media-worker containers, and the VBHC-F web
-# service are added in later phases per Section 8 of the architecture plan.
+# Postgres, Redis, the `api` container, LocalStack (S3/SQS substitute) and
+# Mailhog (SMTP substitute) are stood up here so the whole backend runs via
+# `docker compose up -d` without real AWS/SES credentials. The media-worker
+# container and the VBHC-F web service are still added in later phases per
+# Section 8 of the architecture plan.
+#
+# Quick start:
+#   1. cp .env.example .env   # then fill in secrets — this file is git-ignored
+#   2. docker compose up -d --build
+#   3. docker compose exec api npx prisma db seed   # one-off, see prisma/seed.ts
 
 services:
   postgres:
@@ -39,6 +46,93 @@ services:
       timeout: 5s
       retries: 10
 
+  localstack:
+    # Local substitute for AWS S3 + SQS (see AWS_S3_ENDPOINT / AWS_SQS_ENDPOINT
+    # in .env.example) so media upload + queue code runs without real AWS.
+    image: localstack/localstack:3
+    container_name: vbhc-localstack
+    restart: unless-stopped
+    environment:
+      SERVICES: s3,sqs
+      DEFAULT_REGION: ap-south-1
+      PERSISTENCE: 0
+    ports:
+      - "4566:4566"
+    volumes:
+      - vbhc_localstack_data:/var/lib/localstack
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # One-off init: creates the S3 bucket + SQS queue LocalStack starts empty,
+  # matching AWS_S3_BUCKET_MEDIA / AWS_SQS_MEDIA_QUEUE_URL in .env.example.
+  # Runs to completion and exits — not a long-running service.
+  localstack-init:
+    image: amazon/aws-cli:2.17.62
+    container_name: vbhc-localstack-init
+    depends_on:
+      localstack:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: ap-south-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        aws --endpoint-url=http://localstack:4566 s3 mb s3://vbhc-media || true;
+        aws --endpoint-url=http://localstack:4566 sqs create-queue --queue-name vbhc-media-queue || true;
+
+  mailhog:
+    # Local substitute for SMTP/SES (see SMTP_HOST / SMTP_PORT in .env.example).
+    # UI at http://localhost:8025 to view captured mail.
+    image: mailhog/mailhog:v1.0.1
+    container_name: vbhc-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web UI
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vbhc-api
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Overrides for values that must point at container hostnames rather
+      # than localhost when running inside the compose network. Everything
+      # else (secrets, JWT config, etc.) comes from .env via env_file above.
+      DATABASE_URL: postgresql://vbhc:vbhc_dev_password@postgres:5432/vbhc?schema=public
+      REDIS_HOST: redis
+      AWS_S3_ENDPOINT: http://localstack:4566
+      AWS_SQS_ENDPOINT: http://localstack:4566
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      mailhog:
+        condition: service_started
+    ports:
+      - "4000:4000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
 volumes:
   vbhc_postgres_data:
   vbhc_redis_data:
+  vbhc_localstack_data:
